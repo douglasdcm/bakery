@@ -1,0 +1,27 @@
+# ==========================================================
+# ERRORS / RULES
+# ==========================================================
+
+
+class BusinessError(Exception):
+    pass
+
+
+class DuplicateProduct(BusinessError):
+    pass
+
+
+class InsufficientStock(BusinessError):
+    pass
+
+
+class ProductExpired(BusinessError):
+    pass
+
+
+class CashAlreadyOpen(BusinessError):
+    pass
+
+
+class PermissionDenied(BusinessError):
+    pass
