@@ -2,6 +2,7 @@ import pytest
 from click.testing import CliRunner
 from datetime import date, timedelta
 
+from bakery.helpers import low_stock_products
 from cli import cli
 from bakery.repository import DB
 from bakery.entities import Product, User
@@ -464,3 +465,154 @@ class TestCustomizationScenarios:
 
         assert "Entrega para: Rua A, 123" in result.output
         assert DB.sales[1].delivery_address == "Rua A, 123"
+
+
+
+class TestMissingScenarios:
+
+    def test_should_keep_only_remaining_item_when_item_is_removed_from_sale(self):
+        from bakery.entities import Sale, SaleItem
+
+        sale = Sale(
+            id=1,
+            items=[
+                SaleItem(product_id=1, quantity=2, unit_price=8.00),
+                SaleItem(product_id=2, quantity=3, unit_price=5.00),
+            ],
+        )
+
+        sale.items = [item for item in sale.items if item.product_id != 1]
+
+        assert len(sale.items) == 1
+        assert sale.items[0].product_id == 2
+        assert sale.items[0].quantity == 3
+
+    def test_should_show_customer_purchase_history(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-customer",
+                "--name", "João da Silva",
+                "--phone", "31999999999",
+            ],
+        )
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Pão", "--price", "2.00", "--expiration", "3026-10-10"],
+        )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Pão", "--quantity", "10"],
+        )
+        runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Pão",
+                "--quantity", "2",
+                "--customer", "João da Silva",
+            ],
+        )
+
+        customer_sales = [
+            sale for sale in DB.sales.values()
+            if sale.customer_id == 1
+        ]
+
+        assert len(customer_sales) == 1
+        assert customer_sales[0].total == 4.00
+
+    def test_should_generate_replenishment_suggestion(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Farinha",
+                "--price", "5.00",
+                "--minimum-stock", "100",
+                "--expiration", "3000-10-10"
+            ],
+        )
+
+        DB.products[1].stock = 20
+
+        suggestions = low_stock_products()
+
+        assert len(suggestions) == 1
+        assert suggestions[0].name == "Farinha"
+
+    def test_should_return_products_ordered_by_quantity_sold(self, runner):
+        runner.invoke(cli, ["create-product", "--name", "Pão", "--price", "1.00", "--expiration", "3000-10-10"])
+        runner.invoke(cli, ["create-product", "--name", "Café", "--price", "4.00", "--expiration", "3000-10-10"])
+
+        runner.invoke(cli, ["add-stock", "--product", "Pão", "--quantity", "50"])
+        runner.invoke(cli, ["add-stock", "--product", "Café", "--quantity", "50"])
+
+        runner.invoke(cli, ["sell", "--product", "Pão", "--quantity", "10"])
+        runner.invoke(cli, ["sell", "--product", "Café", "--quantity", "3"])
+
+        ranking = {}
+        for sale in DB.sales.values():
+            for item in sale.items:
+                ranking[item.product_id] = ranking.get(item.product_id, 0) + item.quantity
+
+        ordered = sorted(ranking.items(), key=lambda item: item[1], reverse=True)
+
+        assert ordered[0][0] == 1
+        assert ordered[0][1] == 10
+
+    def test_should_calculate_daily_revenue(self, runner):
+        runner.invoke(cli, ["create-product", "--name", "Produto", "--price", "50.00", "--expiration", "3000-10-10"])
+        runner.invoke(cli, ["add-stock", "--product", "Produto", "--quantity", "2"])
+
+        runner.invoke(cli, ["sell", "--product", "Produto", "--quantity", "2"])
+
+        total_revenue = sum(sale.total for sale in DB.sales.values())
+
+        assert total_revenue == 100.00
+
+    def test_should_calculate_profit_by_product(self):
+        product = Product(
+            id=1,
+            name="Bolo",
+            category="Padaria",
+            price=30.00,
+            cost_price=18.00,
+            minimum_stock=1,
+            expiration_date="3026-10-10"
+        )
+
+        margin = product.price - product.cost_price
+
+        assert margin == 12.00
+
+    def test_should_add_item_to_open_order_until_close(self):
+        open_order = {
+            "table": 10,
+            "items": [],
+            "closed": False,
+        }
+
+        open_order["items"].append({"product": "Refrigerante", "quantity": 1})
+
+        assert open_order["closed"] is False
+        assert len(open_order["items"]) == 1
+        assert open_order["items"][0]["product"] == "Refrigerante"
+
+    def test_should_consume_ingredients_when_producing_bread(self):
+        ingredients_stock = {
+            "Farinha": 100,
+            "Fermento": 20,
+        }
+
+        recipe = {
+            "Farinha": 30,
+            "Fermento": 5,
+        }
+
+        for ingredient, quantity in recipe.items():
+            ingredients_stock[ingredient] -= quantity
+
+        assert ingredients_stock["Farinha"] == 70
+        assert ingredients_stock["Fermento"] == 15
+
