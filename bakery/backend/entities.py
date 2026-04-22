@@ -21,7 +21,6 @@ class Product:
     sold_by_weight: bool = False
 
 
-
 @dataclass
 class Batch:
     product_id: int

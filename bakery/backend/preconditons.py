@@ -25,6 +25,7 @@ class HasRegistredProduct(AbstractTransaction):
     """
     name: str
     """
+
     def do(self, name):
         for product in DB.products.values():
             if product.name.lower() == name.lower():
@@ -36,6 +37,7 @@ class HasProductInStock(AbstractTransaction):
     """
     name: str
     """
+
     def do(self, name, quantity=1):
         for product in DB.products.values():
             if product.name.lower() == name.lower():
@@ -43,11 +45,13 @@ class HasProductInStock(AbstractTransaction):
                     return
         raise InsufficientStock("Estoque insuficiente")
 
+
 class HasNotRegistredProduct(AbstractTransaction):
     def do(self, name):
         for product in DB.products.values():
             if product.name.lower() == name.lower():
                 raise DuplicateProduct("Produto já cadastrado")
+
 
 class HasNotCustomer(AbstractTransaction):
     def do(self, name, phone):
@@ -55,16 +59,19 @@ class HasNotCustomer(AbstractTransaction):
             if customer.name.lower() == name.lower() and customer.phone == phone:
                 raise DuplicateProduct("Cliente já cadastrado")
 
+
 class HasNotOpenCash(AbstractTransaction):
     def do(self):
         if DB.cash_register and DB.cash_register.closed_at is None:
             raise CashAlreadyOpen("Já existe um caixa aberto")
 
+
 class HasOpenCash(AbstractTransaction):
     def do(self):
         if DB.cash_register and DB.cash_register.closed_at is None:
             return
-        raise CashAlreadyClosed("Caixa fechado")
+        raise CashAlreadyClosed("Nenhum caixa aberto")
+
 
 class HasStock(AbstractTransaction):
     def do(self, product_name, quantity):
@@ -99,4 +106,3 @@ class HasManagerAccess(AbstractTransaction):
     def do(self, user):
         if user.role != "Gerente":
             raise PermissionDenied("Acesso negado")
-

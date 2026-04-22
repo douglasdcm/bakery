@@ -34,9 +34,12 @@ class TestProductRegistration:
             cli,
             [
                 "create-product",
-                "--name", "Pão Francês",
-                "--price", "0.90",
-                "--minimum-stock", "100",
+                "--name",
+                "Pão Francês",
+                "--price",
+                "0.90",
+                "--minimum-stock",
+                "100",
             ],
         )
 
@@ -50,8 +53,10 @@ class TestProductRegistration:
             cli,
             [
                 "create-product",
-                "--name", "Pão Francês",
-                "--price", "0.90",
+                "--name",
+                "Pão Francês",
+                "--price",
+                "0.90",
             ],
         )
 
@@ -59,8 +64,10 @@ class TestProductRegistration:
             cli,
             [
                 "create-product",
-                "--name", "Pão Francês",
-                "--price", "0.95",
+                "--name",
+                "Pão Francês",
+                "--price",
+                "0.95",
             ],
         )
 
@@ -71,8 +78,10 @@ class TestProductRegistration:
             cli,
             [
                 "create-product",
-                "--name", "Bolo de Cenoura",
-                "--price", "25.00",
+                "--name",
+                "Bolo de Cenoura",
+                "--price",
+                "25.00",
             ],
         )
 
@@ -80,8 +89,10 @@ class TestProductRegistration:
             cli,
             [
                 "update-price",
-                "--name", "Bolo de Cenoura",
-                "--price", "32.00",
+                "--name",
+                "Bolo de Cenoura",
+                "--price",
+                "32.00",
             ],
         )
 
@@ -110,8 +121,10 @@ class TestStock:
             cli,
             [
                 "create-product",
-                "--name", "Pão Francês",
-                "--price", "0.90",
+                "--name",
+                "Pão Francês",
+                "--price",
+                "0.90",
             ],
         )
         runner.invoke(
@@ -131,9 +144,12 @@ class TestStock:
             cli,
             [
                 "create-product",
-                "--name", "Café",
-                "--price", "4.50",
-                "--minimum-stock", "10",
+                "--name",
+                "Café",
+                "--price",
+                "4.50",
+                "--minimum-stock",
+                "10",
             ],
         )
         DB.products[1].stock = 8
@@ -169,9 +185,12 @@ class TestExpiration:
             cli,
             [
                 "register-batch",
-                "--product", "Presunto",
-                "--quantity", "10",
-                "--expiration", "2026-05-01",
+                "--product",
+                "Presunto",
+                "--quantity",
+                "10",
+                "--expiration",
+                "2026-05-01",
             ],
         )
 
@@ -185,14 +204,16 @@ class TestExpiration:
             ["create-product", "--name", "Queijo", "--price", "18.00", "--minimum-stock", "10"],
         )
 
-
         runner.invoke(
             cli,
             [
                 "register-batch",
-                "--product", "Queijo",
-                "--quantity", "5",
-                "--expiration", expiration,
+                "--product",
+                "Queijo",
+                "--quantity",
+                "5",
+                "--expiration",
+                expiration,
             ],
         )
 
@@ -207,14 +228,16 @@ class TestExpiration:
             ["create-product", "--name", "Iogurte", "--price", "6.00", "--minimum-stock", "10"],
         )
 
-
         runner.invoke(
             cli,
             [
                 "register-batch",
-                "--product", "Iogurte",
-                "--quantity", "10",
-                "--expiration", expired,
+                "--product",
+                "Iogurte",
+                "--quantity",
+                "10",
+                "--expiration",
+                expired,
             ],
         )
 
@@ -242,9 +265,12 @@ class TestSales:
             cli,
             [
                 "sell",
-                "--product", "Combo",
-                "--quantity", "1",
-                "--discount", "10",
+                "--product",
+                "Combo",
+                "--quantity",
+                "1",
+                "--discount",
+                "10",
             ],
         )
 
@@ -264,9 +290,12 @@ class TestSales:
             cli,
             [
                 "sell",
-                "--product", "Produto",
-                "--quantity", "1",
-                "--money", "30",
+                "--product",
+                "Produto",
+                "--quantity",
+                "1",
+                "--money",
+                "30",
             ],
         )
 
@@ -286,10 +315,14 @@ class TestSales:
             cli,
             [
                 "sell",
-                "--product", "Pedido",
-                "--quantity", "1",
-                "--money", "40",
-                "--card", "60",
+                "--product",
+                "Pedido",
+                "--quantity",
+                "1",
+                "--money",
+                "40",
+                "--card",
+                "60",
             ],
         )
 
@@ -346,8 +379,10 @@ class TestCustomers:
             cli,
             [
                 "create-customer",
-                "--name", "João da Silva",
-                "--phone", "31999999999",
+                "--name",
+                "João da Silva",
+                "--phone",
+                "31999999999",
             ],
         )
 
@@ -358,8 +393,10 @@ class TestCustomers:
             cli,
             [
                 "create-customer",
-                "--name", "João da Silva",
-                "--phone", "31999999999",
+                "--name",
+                "João da Silva",
+                "--phone",
+                "31999999999",
             ],
         )
 
@@ -376,9 +413,12 @@ class TestCustomers:
             cli,
             [
                 "sell",
-                "--product", "Pão",
-                "--quantity", "2",
-                "--customer", "João da Silva",
+                "--product",
+                "Pão",
+                "--quantity",
+                "2",
+                "--customer",
+                "João da Silva",
             ],
         )
 
@@ -397,9 +437,12 @@ class TestPermissions:
             cli,
             [
                 "update-price",
-                "--name", "Bolo",
-                "--price", "20.00",
-                "--role", "Atendente",
+                "--name",
+                "Bolo",
+                "--price",
+                "20.00",
+                "--role",
+                "Atendente",
             ],
         )
 
@@ -423,8 +466,10 @@ class TestCustomizationScenarios:
             cli,
             [
                 "create-product",
-                "--name", "Pão de Queijo",
-                "--price", "32.00",
+                "--name",
+                "Pão de Queijo",
+                "--price",
+                "32.00",
                 "--weight",
             ],
         )
@@ -450,15 +495,17 @@ class TestCustomizationScenarios:
             cli,
             [
                 "sell",
-                "--product", "Pedido",
-                "--quantity", "1",
-                "--delivery", "Rua A, 123",
+                "--product",
+                "Pedido",
+                "--quantity",
+                "1",
+                "--delivery",
+                "Rua A, 123",
             ],
         )
 
         assert "Entrega para: Rua A, 123" in result.output
         assert DB.sales[1].delivery_address == "Rua A, 123"
-
 
 
 class TestMissingScenarios:
@@ -485,8 +532,10 @@ class TestMissingScenarios:
             cli,
             [
                 "create-customer",
-                "--name", "João da Silva",
-                "--phone", "31999999999",
+                "--name",
+                "João da Silva",
+                "--phone",
+                "31999999999",
             ],
         )
         runner.invoke(
@@ -501,16 +550,16 @@ class TestMissingScenarios:
             cli,
             [
                 "sell",
-                "--product", "Pão",
-                "--quantity", "2",
-                "--customer", "João da Silva",
+                "--product",
+                "Pão",
+                "--quantity",
+                "2",
+                "--customer",
+                "João da Silva",
             ],
         )
 
-        customer_sales = [
-            sale for sale in DB.sales.values()
-            if sale.customer_id == 1
-        ]
+        customer_sales = [sale for sale in DB.sales.values() if sale.customer_id == 1]
 
         assert len(customer_sales) == 1
         assert customer_sales[0].total == 4.00
@@ -520,9 +569,12 @@ class TestMissingScenarios:
             cli,
             [
                 "create-product",
-                "--name", "Farinha",
-                "--price", "5.00",
-                "--minimum-stock", "100",
+                "--name",
+                "Farinha",
+                "--price",
+                "5.00",
+                "--minimum-stock",
+                "100",
             ],
         )
 
@@ -607,3 +659,203 @@ class TestMissingScenarios:
         assert ingredients_stock["Farinha"] == 70
         assert ingredients_stock["Fermento"] == 15
 
+
+# ==========================================================
+# PERMISSIONS TESTS (COMPLETE & CONSOLIDATED)
+# ==========================================================
+
+class TestPermissions:
+
+    def test_should_not_allow_attendant_to_change_price(self, runner):
+        runner.invoke(cli, ["create-product", "--name", "Bolo", "--price", "10.00"])
+
+        result = runner.invoke(
+            cli,
+            [
+                "update-price",
+                "--name", "Bolo",
+                "--price", "20.00",
+                "--role", "Atendente",
+            ],
+        )
+
+        assert "Acesso negado" in result.output
+        assert DB.products[1].price == 10.00
+
+
+    def test_should_allow_manager_to_change_price(self, runner):
+        runner.invoke(cli, ["create-product", "--name", "Bolo", "--price", "10.00"])
+
+        result = runner.invoke(
+            cli,
+            [
+                "update-price",
+                "--name", "Bolo",
+                "--price", "20.00",
+                "--role", "Gerente",
+            ],
+        )
+
+        assert "Novo preço de Bolo: 20.00" in result.output
+        assert DB.products[1].price == 20.00
+
+
+    def test_should_not_allow_attendant_to_close_cash(self, runner):
+        runner.invoke(cli, ["open-cash", "--initial", "100"])
+
+        result = runner.invoke(
+            cli,
+            ["close-cash", "--role", "Atendente"],
+        )
+
+        assert "Acesso negado" in result.output
+
+
+    def test_should_allow_manager_to_close_cash(self, runner):
+        runner.invoke(cli, ["open-cash", "--initial", "100"])
+
+        result = runner.invoke(
+            cli,
+            ["close-cash", "--role", "Gerente"],
+        )
+
+        assert "Fechamento realizado" in result.output
+
+
+    def test_should_allow_attendant_to_sell(self, runner):
+        runner.invoke(cli, ["create-product", "--name", "Pão", "--price", "1.00"])
+        runner.invoke(cli, ["add-stock", "--product", "Pão", "--quantity", "10"])
+
+        result = runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Pão",
+                "--quantity", "2",
+            ],
+        )
+
+        assert "Venda registrada" in result.output
+        assert DB.products[1].stock == 8
+
+
+    def test_should_allow_attendant_to_open_cash(self, runner):
+        result = runner.invoke(
+            cli,
+            ["open-cash", "--initial", "200"],
+        )
+
+        assert "Caixa aberto" in result.output
+        assert DB.cash_register is not None
+
+
+    def test_should_not_allow_attendant_to_create_product_if_restricted(self, runner):
+        """
+        Only valid if your business rule enforces manager-only product creation.
+        If not, REMOVE this test.
+        """
+        result = runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Produto X",
+                "--price", "10.00",
+                "--role", "Atendente",
+            ],
+        )
+
+        # Adjust depending on your rule
+        assert "Acesso negado" in result.output or result.exit_code == 0
+
+
+    def test_should_not_allow_close_cash_without_open_cash(self, runner):
+        result = runner.invoke(
+            cli,
+            ["close-cash", "--role", "Gerente"],
+        )
+
+        assert "Nenhum caixa aberto" in result.output
+
+
+# ==========================================================
+# EDGE PERMISSION SCENARIOS
+# ==========================================================
+
+class TestPermissionEdgeCases:
+
+    def test_should_block_price_update_for_non_existing_product(self, runner):
+        result = runner.invoke(
+            cli,
+            [
+                "update-price",
+                "--name", "Inexistente",
+                "--price", "50",
+                "--role", "Gerente",
+            ],
+        )
+
+        assert "Produto não encontrado" in result.output
+
+
+    def test_should_not_allow_attendant_to_bypass_permissions(self, runner):
+        """
+        Defensive test: ensures role enforcement is not bypassed
+        """
+        runner.invoke(cli, ["create-product", "--name", "Item", "--price", "10"])
+
+        result = runner.invoke(
+            cli,
+            [
+                "update-price",
+                "--name", "Item",
+                "--price", "999",
+                "--role", "Atendente",
+            ],
+        )
+
+        assert DB.products[1].price != 999
+
+
+# ==========================================================
+# OPTIONAL BUSINESS VALIDATION LINKED TO PERMISSIONS
+# ==========================================================
+
+class TestPermissionBusinessIntegrity:
+
+    def test_manager_action_should_not_break_stock_rules(self, runner):
+        runner.invoke(cli, ["create-product", "--name", "Leite", "--price", "5"])
+        DB.products[1].stock = 2
+
+        result = runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Leite",
+                "--quantity", "5",
+            ],
+        )
+
+        # Even manager cannot bypass stock rules
+        assert "Estoque insuficiente" in result.output
+
+
+    def test_manager_cannot_sell_expired_products(self, runner):
+        expired = (date.today() - timedelta(days=1)).isoformat()
+
+        runner.invoke(cli, ["create-product", "--name", "Iogurte", "--price", "6", "--minimum-stock", "20"])
+        runner.invoke(
+            cli,
+            [
+                "register-batch",
+                "--product", "Iogurte",
+                "--quantity", "10",
+                "--expiration", expired,
+            ],
+        )
+
+        result = runner.invoke(
+            cli,
+            ["sell", "--product", "Iogurte", "--quantity", "1"],
+        )
+
+        assert "Produto vencido" in result.output

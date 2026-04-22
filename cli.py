@@ -1,28 +1,30 @@
 from __future__ import annotations
 
 import click
-from guara.transaction import Application
-from guara import it
-from datetime import datetime, date
-from bakery.backend import preconditons
 from bakery.backend.entities import User
 from bakery.backend.repository import DB
 from bakery.backend.exceptions import (
     BusinessError,
 )
 from bakery.backend.helpers import (
-    CURRENT_USER,
     low_stock_products,
     expiring_batches,
 )
-from bakery.backend import transactions
+from bakery.backend.scenarios import (
+    scenario_add_stock,
+    scenario_close_cash,
+    scenario_create_customer,
+    scenario_create_product,
+    scenario_open_cash,
+    scenario_register_batch,
+    scenario_sangria_withdraw_cash,
+    scenario_sell,
+    scenario_update_price,
+)
 
 # ==========================================================
 # CLICK CLI
 # ==========================================================
-
-app = Application()
-
 
 @click.group()
 def cli():
@@ -37,20 +39,8 @@ def cli():
 @click.option("--weight", is_flag=True)
 @click.option("--role", default="Gerente")
 def create_product(name, category, price, minimum_stock, weight, role):
-    user = User("usuario", role)
     try:
-        (
-            app.given(preconditons.HasManagerAccess, user=user)
-            .and_(preconditons.HasNotRegistredProduct, name=name)
-            .execute(
-                transactions.CreateProduct,
-                name=name,
-                category=category,
-                price=price,
-                minimum_stock=minimum_stock,
-                sold_by_weight=weight,
-            ).expects(it.IsTrue)
-        )
+        scenario_create_product(name, category, price, minimum_stock, weight, role)
         click.echo(f"Produto criado: {name}")
     except BusinessError as error:
         click.echo(str(error))
@@ -63,11 +53,7 @@ def create_product(name, category, price, minimum_stock, weight, role):
 def update_price(name, price, role):
     try:
         user = User("usuario", role)
-        (
-            app.given(preconditons.HasManagerAccess, user=user)
-            .and_(preconditons.HasRegistredProduct, name=name)
-            .execute(transactions.UpdateProductPrice, name=name, price=price)
-        )
+        scenario_update_price(name, price, user)
         click.echo(f"Novo preço de {name}: {price:.2f}")
     except BusinessError as error:
         click.echo(str(error))
@@ -78,11 +64,7 @@ def update_price(name, price, role):
 @click.option("--quantity", type=float, required=True)
 def add_stock(product, quantity):
     try:
-        stock = (
-            app.given(preconditons.HasRegistredProduct, name=product)
-            .execute(transactions.AddStock, product_name=product, quantity=quantity)
-            .result
-        )
+        stock = scenario_add_stock(product, quantity)
         click.echo(f"Novo estoque: {stock}")
     except BusinessError as error:
         click.echo(str(error))
@@ -92,10 +74,7 @@ def add_stock(product, quantity):
 @click.option("--name", required=True)
 @click.option("--phone", required=True)
 def create_customer(name, phone):
-    (
-        app.given(preconditons.HasNotCustomer, name=name, phone=phone)
-        .execute(transactions.RegisterCustomer, name=name, phone=phone)
-    )
+    scenario_create_customer(name, phone)
     click.echo(f"Cliente criado: {name}")
 
 
@@ -109,16 +88,7 @@ def create_customer(name, phone):
 @click.option("--delivery")
 def sell(product, quantity, customer, discount, money, card, delivery):
     try:
-        sale = (
-            app.given(preconditons.HasStock, product_name=product, quantity=quantity)
-            .and_(preconditons.IsProductInValidExpirationDate, product_name=product)
-            .execute(transactions.RegisterSale,
-            items=[(product, quantity)],
-            customer_name=customer,
-            discount=discount,
-            payments={"Dinheiro": money, "Cartão": card},
-            delivery=delivery).result
-        )
+        sale = scenario_sell(product, quantity, customer, discount, money, card, delivery)
 
         click.echo(f"Venda registrada. Total: R$ {sale.total:.2f}")
 
@@ -136,23 +106,18 @@ def sell(product, quantity, customer, discount, money, card, delivery):
 @click.option("--initial", type=float, required=True)
 def open_cash(initial):
     try:
-        (
-            app.given(preconditons.HasNotOpenCash)
-            .execute(transactions.OpenCashRegister, user=CURRENT_USER, initial_value=initial)
-        )
+        scenario_open_cash(initial)
         click.echo("Caixa aberto")
     except BusinessError as error:
         click.echo(str(error))
 
 
+
+
 @cli.command()
 @click.option("--amount", type=float, required=True)
 def sangria(amount):
-    (
-        app
-        .given(preconditons.HasOpenCash)
-        .execute(transactions.WithdrawCash, amount=amount)
-    )
+    scenario_sangria_withdraw_cash(amount)
     click.echo(f"Sangria registrada: R$ {amount:.2f}")
 
 
@@ -160,13 +125,7 @@ def sangria(amount):
 @click.option("--role", default="Gerente")
 def close_cash(role):
     try:
-        user = User("usuario", role)
-        result = (
-            app
-            .given(preconditons.HasManagerAccess, user=user)
-            .given(preconditons.HasOpenCash)
-            .execute(transactions.CloseCashRegister).result
-        )
+        result = scenario_close_cash(role)
 
         click.echo(f"Fechamento realizado. Total vendido: R$ {result['total_sales']:.2f}")
     except BusinessError as error:
@@ -191,15 +150,7 @@ def expiration_panel():
 @click.option("--quantity", type=float, required=True)
 @click.option("--expiration", required=True)
 def register_batch(product, quantity, expiration):
-    (
-        app
-        .given(preconditons.HasProductInStock, name=product, quantity=quantity)
-        .execute(
-            transactions.RegisterBatch,
-            product_name=product,
-            quantity=quantity,
-            expiration_date=datetime.strptime(expiration, "%Y-%m-%d").date())
-    )
+    scenario_register_batch(product, quantity, expiration)
     click.echo(f"Lote registrado para {product} com validade {expiration}")
 
 

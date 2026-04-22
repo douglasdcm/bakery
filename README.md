@@ -797,3 +797,112 @@ Depois adicionar:
 * comanda
 * produção própria
 * licenciamento por cliente
+
+
+
+Feature: Access control based on user roles
+  In order to protect critical operations
+  As a system
+  I want to restrict actions based on user roles (Cashier and Manager)
+
+
+  # ==========================================================
+  # MANAGER PERMISSIONS
+  # ==========================================================
+
+  Scenario: Manager creates a new product
+    Given a user with role "Gerente"
+    And the product "Pão Francês" is not registered
+    When the user creates a product with name "Pão Francês" and price 0.90
+    Then the product should be successfully created
+
+  Scenario: Manager updates product price
+    Given a user with role "Gerente"
+    And a product "Bolo" with price 20.00 exists
+    When the user updates the price to 32.00
+    Then the product price should be updated to 32.00
+
+  Scenario: Manager closes the cash register
+    Given a user with role "Gerente"
+    And the cash register is open
+    When the user closes the cash register
+    Then the cash register should be closed
+
+
+  # ==========================================================
+  # CASHIER (ATENDENTE) RESTRICTIONS
+  # ==========================================================
+
+  Scenario: Cashier tries to create a product
+    Given a user with role "Atendente"
+    When the user tries to create a product "Pão Francês"
+    Then the operation should be denied
+    And an "Acesso negado" message should be shown
+
+  Scenario: Cashier tries to update product price
+    Given a user with role "Atendente"
+    And a product "Bolo" with price 20.00 exists
+    When the user tries to update the price to 30.00
+    Then the operation should be denied
+    And an "Acesso negado" message should be shown
+
+  Scenario: Cashier tries to close cash register
+    Given a user with role "Atendente"
+    And the cash register is open
+    When the user tries to close the cash register
+    Then the operation should be denied
+    And an "Acesso negado" message should be shown
+
+
+  # ==========================================================
+  # SHARED PERMISSIONS
+  # ==========================================================
+
+  Scenario Outline: User registers a sale
+    Given a user with role "<role>"
+    And a product "Pão" with price 1.00 and stock 10
+    When the user sells 2 units of "Pão"
+    Then the sale should be registered
+    And the stock should be reduced to 8
+
+    Examples:
+      | role       |
+      | Gerente    |
+      | Atendente  |
+
+  Scenario Outline: User opens cash register
+    Given a user with role "<role>"
+    And there is no open cash register
+    When the user opens the cash register with initial value 200
+    Then the cash register should be opened
+
+    Examples:
+      | role       |
+      | Gerente    |
+      | Atendente  |
+
+  Scenario Outline: User adds stock to product
+    Given a user with role "<role>"
+    And a product "Leite" exists
+    When the user adds 20 units to stock
+    Then the product stock should be 20
+
+    Examples:
+      | role       |
+      | Gerente    |
+      | Atendente  |
+
+
+  # ==========================================================
+  # SECURITY / EDGE CASES
+  # ==========================================================
+
+  Scenario: User cannot escalate privileges
+    Given a user with role "Atendente"
+    When the user attempts to perform a manager-only action
+    Then the operation should be denied
+
+  Scenario: System validates role before executing restricted actions
+    Given a restricted operation
+    When a user without permission executes it
+    Then the system must block the execution

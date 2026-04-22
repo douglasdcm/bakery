@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+from guara.transaction import Application
+from guara import it
+from datetime import datetime
+from bakery.backend import preconditons
+
+from bakery.backend import transactions
+from bakery.backend.helpers import (
+    CURRENT_USER,
+)
+from bakery.backend.entities import User
+import logging
+
+LOGGER = logging.getLogger(__name__)
+
+app = Application()
+
+
+def scenario_open_cash(initial):
+    (
+            app.given(preconditons.HasNotOpenCash).execute(
+                transactions.OpenCashRegister, user=CURRENT_USER, initial_value=initial
+            )
+        )
+
+def scenario_register_batch(product, quantity, expiration):
+    (
+        app.given(preconditons.HasProductInStock, name=product, quantity=quantity).execute(
+            transactions.RegisterBatch,
+            product_name=product,
+            quantity=quantity,
+            expiration_date=datetime.strptime(expiration, "%Y-%m-%d").date(),
+        )
+    )
+
+
+def scenario_close_cash(role):
+    user = User("usuario", role)
+    return (
+        app.given(preconditons.HasManagerAccess, user=user)
+        .given(preconditons.HasOpenCash)
+        .execute(transactions.CloseCashRegister)
+        .result
+    )
+
+
+
+def scenario_sangria_withdraw_cash(amount):
+    (app.given(preconditons.HasOpenCash).execute(transactions.WithdrawCash, amount=amount))
+
+
+def scenario_sell(product, quantity, customer, discount, money, card, delivery):
+    return (
+        app.given(preconditons.HasStock, product_name=product, quantity=quantity)
+        .and_(preconditons.IsProductInValidExpirationDate, product_name=product)
+        .execute(
+            transactions.RegisterSale,
+            items=[(product, quantity)],
+            customer_name=customer,
+            discount=discount,
+            payments={"Dinheiro": money, "Cartão": card},
+            delivery=delivery,
+        )
+        .result
+    )
+
+
+def scenario_create_customer(name, phone):
+    (
+        app.given(preconditons.HasNotCustomer, name=name, phone=phone).execute(
+            transactions.RegisterCustomer, name=name, phone=phone
+        )
+    )
+
+
+def scenario_add_stock(product, quantity):
+    return (
+        app.given(preconditons.HasRegistredProduct, name=product)
+        .execute(transactions.AddStock, product_name=product, quantity=quantity)
+        .result
+    )
+
+
+def scenario_update_price(name, price, user):
+    (
+        app.given(preconditons.HasManagerAccess, user=user)
+        .and_(preconditons.HasRegistredProduct, name=name)
+        .execute(transactions.UpdateProductPrice, name=name, price=price)
+    )
+
+
+def scenario_create_product(name, category, price, minimum_stock, weight, role):
+    user = User("usuario", role)
+    (
+        app.given(preconditons.HasManagerAccess, user=user)
+        .and_(preconditons.HasNotRegistredProduct, name=name)
+        .when(
+            transactions.CreateProduct,
+            name=name,
+            category=category,
+            price=price,
+            minimum_stock=minimum_stock,
+            sold_by_weight=weight,
+        )
+        .expects(it.IsTrue)
+    )

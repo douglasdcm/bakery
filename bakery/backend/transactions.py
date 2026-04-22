@@ -4,7 +4,6 @@ from bakery.backend.entities import Product, Customer, CashRegister, Batch, Sale
 from bakery.backend.repository import DB
 from bakery.backend.helpers import find_customer, find_product
 
-
 # ==========================================================
 # TRANSACTIONS
 # ==========================================================
@@ -66,7 +65,7 @@ class RegisterCustomer(AbstractTransaction):
 
 
 class RegisterSale(AbstractTransaction):
-    def do(self,items, customer_name=None, discount=0, payments=None, delivery=None):
+    def do(self, items, customer_name=None, discount=0, payments=None, delivery=None):
         sale_items = []
 
         for product_name, quantity in items:
