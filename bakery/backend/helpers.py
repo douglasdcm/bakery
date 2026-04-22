@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from bakery.entities import User
-from bakery.repository import DB
-from bakery.exceptions import (
+from bakery.backend.entities import User
+from bakery.backend.repository import DB
+from bakery.backend.exceptions import (
     BusinessError,
 )
 

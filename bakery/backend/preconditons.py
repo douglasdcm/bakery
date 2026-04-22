@@ -2,9 +2,9 @@ from guara.abstract_transaction import AbstractTransaction
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional
-from bakery.entities import Product, Customer, CashRegister, Batch, Sale, User, SaleItem
-from bakery.repository import DB
-from bakery.exceptions import (
+from bakery.backend.entities import Product, Customer, CashRegister, Batch, Sale, User, SaleItem
+from bakery.backend.repository import DB
+from bakery.backend.exceptions import (
     BusinessError,
     CashAlreadyClosed,
     DuplicateProduct,
@@ -14,7 +14,7 @@ from bakery.exceptions import (
     CashAlreadyOpen,
     ProductNotFound,
 )
-from bakery.helpers import find_product
+from bakery.backend.helpers import find_product
 
 # ==========================================================
 # PRE-CONDITIONS

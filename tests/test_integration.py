@@ -2,11 +2,11 @@ import pytest
 from click.testing import CliRunner
 from datetime import date, timedelta
 
-from bakery.helpers import low_stock_products
+from bakery.backend.helpers import low_stock_products
 from cli import cli
-from bakery.repository import DB
-from bakery.entities import Product, User
-from bakery.transactions import RegisterCustomer
+from bakery.backend.repository import DB
+from bakery.backend.entities import Product, User
+from bakery.backend.transactions import RegisterCustomer
 
 
 @pytest.fixture(autouse=True)
@@ -464,7 +464,7 @@ class TestCustomizationScenarios:
 class TestMissingScenarios:
 
     def test_should_keep_only_remaining_item_when_item_is_removed_from_sale(self):
-        from bakery.entities import Sale, SaleItem
+        from bakery.backend.entities import Sale, SaleItem
 
         sale = Sale(
             id=1,

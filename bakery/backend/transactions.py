@@ -1,8 +1,8 @@
 from guara.abstract_transaction import AbstractTransaction
 from datetime import datetime
-from bakery.entities import Product, Customer, CashRegister, Batch, Sale, User, SaleItem
-from bakery.repository import DB
-from bakery.helpers import find_customer, find_product
+from bakery.backend.entities import Product, Customer, CashRegister, Batch, Sale, User, SaleItem
+from bakery.backend.repository import DB
+from bakery.backend.helpers import find_customer, find_product
 
 
 # ==========================================================

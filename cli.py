@@ -4,17 +4,18 @@ import click
 from guara.transaction import Application
 from guara import it
 from datetime import datetime, date
-from bakery.entities import User
-from bakery.repository import DB
-from bakery.exceptions import (
+from bakery.backend import preconditons
+from bakery.backend.entities import User
+from bakery.backend.repository import DB
+from bakery.backend.exceptions import (
     BusinessError,
 )
-from bakery.helpers import (
+from bakery.backend.helpers import (
     CURRENT_USER,
     low_stock_products,
     expiring_batches,
 )
-from bakery import transactions, preconditons
+from bakery.backend import transactions
 
 # ==========================================================
 # CLICK CLI

@@ -358,3 +358,442 @@ Scenario: Padaria com produção própria
   * UsuarioSemPermissao
 
 Essa base deve permitir criar rapidamente um piloto genérico e depois customizar apenas os cenários específicos de cada padaria.
+
+# UI
+
+# Sistema Desktop de Padaria usando Python + Guará + PySide6
+
+## Objetivo
+
+Transformar os cenários existentes da CLI em uma aplicação desktop simples, rápida e fácil de usar por uma padaria de bairro.
+
+A prioridade de UX é:
+
+* poucas telas
+* botões grandes
+* fluxo rápido de venda
+* pouco texto
+* mensagens claras
+* operação possível com mouse ou teclado
+* instalação local sem internet
+
+---
+
+# Stack Recomendada
+
+* Backend de regras: Guará
+* Interface desktop: PySide6
+* Persistência local: SQLite
+* ORM opcional: SQLAlchemy
+* Empacotamento: PyInstaller
+* Atualização futura: instalador `.exe`
+
+---
+
+# Estrutura do Projeto
+
+```text
+bakery_app/
+│
+├── bakery/
+│   ├── entities.py
+│   ├── repository.py
+│   ├── transactions.py
+│   ├── preconditions.py
+│   ├── helpers.py
+│   └── exceptions.py
+│
+├── ui/
+│   ├── main_window.py
+│   ├── dashboard_page.py
+│   ├── products_page.py
+│   ├── sales_page.py
+│   ├── stock_page.py
+│   ├── customers_page.py
+│   ├── cash_page.py
+│   ├── expiration_page.py
+│   ├── dialogs/
+│   │   ├── create_product_dialog.py
+│   │   ├── sell_dialog.py
+│   │   ├── customer_dialog.py
+│   │   └── batch_dialog.py
+│   └── components/
+│       ├── menu_card.py
+│       ├── notification.py
+│       └── table_widget.py
+│
+├── app.py
+└── requirements.txt
+```
+
+---
+
+# Navegação Principal
+
+A aplicação abre em uma única janela com menu lateral.
+
+```text
++------------------------------------------------+
+| Padaria São José                               |
++----------------------+-------------------------+
+| Dashboard            |                         |
+| Produtos             |     Conteúdo            |
+| Estoque              |                         |
+| Vendas               |                         |
+| Clientes             |                         |
+| Caixa                |                         |
+| Validade             |                         |
+| Relatórios           |                         |
++----------------------+-------------------------+
+```
+
+---
+
+# Tela Inicial (Dashboard)
+
+A primeira tela deve mostrar apenas as informações mais importantes:
+
+* Caixa aberto / fechado
+* Quantidade de produtos com estoque baixo
+* Produtos próximos do vencimento
+* Total vendido hoje
+* Atalhos rápidos
+
+Exemplo:
+
+```text
+[ Caixa Aberto ]     [ R$ 1.250 vendidos hoje ]
+
+[ 3 produtos com estoque baixo ]
+[ 2 produtos vencendo hoje ]
+
+[ Novo Produto ] [ Nova Venda ] [ Abrir Caixa ]
+```
+
+---
+
+# Tela de Produtos
+
+## UX
+
+* Lista de produtos à esquerda
+* Campo de busca no topo
+* Botão “Novo Produto” destacado
+* Ao clicar no produto, abre edição na lateral
+
+Campos:
+
+* Nome
+* Categoria
+* Preço
+* Estoque mínimo
+* Vendido por peso
+
+## Exemplo visual
+
+```text
+Buscar produto: [____________]
+
++----------------------------------------------+
+| Pão Francês       R$ 0,90     Estoque: 200   |
+| Bolo de Cenoura   R$ 32,00    Estoque: 5     |
+| Café              R$ 18,00    Estoque: 8     |
++----------------------------------------------+
+
+[ Novo Produto ]
+```
+
+---
+
+# Exemplo de Tela de Cadastro de Produto
+
+```python
+from PySide6.QtWidgets import (
+    QWidget, QVBoxLayout, QLabel, QLineEdit,
+    QPushButton, QDoubleSpinBox, QCheckBox,
+    QMessageBox
+)
+
+from guara.transaction import Application
+from bakery import transactions, preconditions
+from bakery.entities import User
+
+
+class CreateProductPage(QWidget):
+    def __init__(self):
+        super().__init__()
+
+        self.app = Application()
+
+        layout = QVBoxLayout()
+
+        self.name = QLineEdit()
+        self.name.setPlaceholderText("Nome do produto")
+
+        self.price = QDoubleSpinBox()
+        self.price.setMaximum(9999)
+        self.price.setPrefix("R$ ")
+
+        self.minimum_stock = QDoubleSpinBox()
+        self.minimum_stock.setMaximum(9999)
+
+        self.by_weight = QCheckBox("Vendido por peso")
+
+        save_button = QPushButton("Salvar Produto")
+        save_button.clicked.connect(self.create_product)
+
+        layout.addWidget(QLabel("Nome"))
+        layout.addWidget(self.name)
+        layout.addWidget(QLabel("Preço"))
+        layout.addWidget(self.price)
+        layout.addWidget(QLabel("Estoque mínimo"))
+        layout.addWidget(self.minimum_stock)
+        layout.addWidget(self.by_weight)
+        layout.addWidget(save_button)
+
+        self.setLayout(layout)
+
+    def create_product(self):
+        try:
+            user = User("usuario", "Gerente")
+
+            (
+                self.app
+                .given(preconditions.HasManagerAccess, user=user)
+                .and_(preconditions.HasNotRegistredProduct, name=self.name.text())
+                .execute(
+                    transactions.CreateProduct,
+                    name=self.name.text(),
+                    category="Padaria",
+                    price=self.price.value(),
+                    minimum_stock=self.minimum_stock.value(),
+                    sold_by_weight=self.by_weight.isChecked(),
+                )
+            )
+
+            QMessageBox.information(self, "Sucesso", "Produto criado com sucesso")
+
+        except Exception as error:
+            QMessageBox.warning(self, "Erro", str(error))
+```
+
+---
+
+# Tela de Venda
+
+Esta é a tela mais importante da aplicação.
+
+## UX recomendado
+
+* Campo de busca grande
+* Lista de itens da venda
+* Total destacado em fonte grande
+* Atalhos de teclado:
+
+  * F2 = finalizar
+  * ESC = cancelar
+  * F3 = adicionar cliente
+
+```text
+Produto: [ Pão Francês_________________ ]
+Quantidade: [10]
+
++--------------------------------------+
+| Produto         Qtde      Valor      |
+| Pão Francês      10       R$ 9,00    |
++--------------------------------------+
+
+Desconto: [ 10% ]
+
+TOTAL: R$ 8,10
+
+Pagamento:
+[ Dinheiro ] [ Cartão ] [ PIX ]
+
+[ Finalizar Venda ]
+```
+
+---
+
+# Fluxo Interno da Tela de Venda
+
+```python
+Application()
+    .given(preconditions.HasStock, product_name=produto, quantity=quantidade)
+    .and_(preconditions.IsProductInValidExpirationDate, product_name=produto)
+    .execute(
+        transactions.RegisterSale,
+        items=[(produto, quantidade)],
+        customer_name=cliente,
+        discount=desconto,
+        payments={
+            "Dinheiro": dinheiro,
+            "Cartão": cartao,
+        },
+        delivery=endereco,
+    )
+```
+
+---
+
+# Tela de Estoque
+
+Mostrar tabela simples:
+
+| Produto | Estoque | Mínimo | Situação      |
+| ------- | ------- | ------ | ------------- |
+| Café    | 8       | 10     | Estoque baixo |
+| Pão     | 200     | 100    | OK            |
+
+A linha deve ficar:
+
+* vermelha se estoque < mínimo
+* amarela se próximo do mínimo
+
+Botão:
+
+* Adicionar Estoque
+
+---
+
+# Tela de Validade
+
+Tabela:
+
+| Produto  | Quantidade | Vence em |
+| -------- | ---------- | -------- |
+| Queijo   | 5          | 3 dias   |
+| Presunto | 10         | Amanhã   |
+
+Linhas:
+
+* vermelha: vencido
+* amarela: vence em até 3 dias
+
+---
+
+# Tela de Caixa
+
+Fluxo:
+
+1. Abrir caixa
+2. Registrar sangria
+3. Fechar caixa
+
+Tela:
+
+```text
+Caixa Atual: Aberto
+Valor Inicial: R$ 200,00
+
+Total Vendido: R$ 1.500,00
+
+[ Registrar Sangria ]
+[ Fechar Caixa ]
+```
+
+---
+
+# Relatórios
+
+Os relatórios devem ser simples e visualmente claros.
+
+## Relatório de Produtos Mais Vendidos
+
+```text
+1. Pão Francês - 1200
+2. Café - 340
+3. Bolo de Cenoura - 180
+```
+
+## Relatório Financeiro
+
+```text
+Hoje:
+R$ 1.250,00
+
+Mês:
+R$ 21.000,00
+```
+
+## Relatório de Estoque Baixo
+
+```text
+- Café
+- Leite
+- Farinha
+```
+
+---
+
+# Regras de UX importantes
+
+1. Nunca exibir stack trace para o usuário.
+2. Toda mensagem de erro deve ser simples:
+
+   * “Produto já cadastrado”
+   * “Estoque insuficiente”
+   * “Produto vencido”
+3. Toda ação deve confirmar visualmente o sucesso.
+4. O operador deve conseguir concluir uma venda em menos de 10 segundos.
+5. O sistema deve continuar utilizável em tela 1366x768.
+6. Usar fonte grande (mínimo 12pt).
+7. Botões principais devem ter no mínimo 44px de altura.
+
+---
+
+# Sugestão de Estilo Visual
+
+* Fundo: cinza claro
+* Cor principal: laranja escuro
+* Cor de sucesso: verde
+* Cor de alerta: amarelo
+* Cor de erro: vermelho
+
+```python
+PRIMARY_COLOR = "#C96A00"
+SUCCESS_COLOR = "#2E7D32"
+WARNING_COLOR = "#F9A825"
+ERROR_COLOR = "#C62828"
+BACKGROUND = "#F5F5F5"
+```
+
+---
+
+# Inicialização da Aplicação
+
+```python
+from PySide6.QtWidgets import QApplication
+from ui.main_window import MainWindow
+
+
+if __name__ == "__main__":
+    qt = QApplication([])
+
+    window = MainWindow()
+    window.showMaximized()
+
+    qt.exec()
+```
+
+---
+
+# Próximo Passo Recomendado
+
+Implementar primeiro apenas 4 telas:
+
+1. Produtos
+2. Vendas
+3. Estoque
+4. Caixa
+
+Com isso já é possível fazer um piloto utilizável em uma padaria real.
+
+Depois adicionar:
+
+* clientes
+* validade
+* relatórios
+* comanda
+* produção própria
+* licenciamento por cliente

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Dict, List, Optional
-from bakery.entities import Product, Customer, CashRegister, Batch, Sale, User, SaleItem
+from bakery.backend.entities import Product, Customer, CashRegister, Batch, Sale, User, SaleItem
 
 # ==========================================================
 # DATABASE
