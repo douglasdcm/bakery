@@ -11,6 +11,9 @@ class DuplicateProduct(BusinessError):
     pass
 
 
+class ProductNotFound(BusinessError):
+    pass
+
 class InsufficientStock(BusinessError):
     pass
 
@@ -22,6 +25,9 @@ class ProductExpired(BusinessError):
 class CashAlreadyOpen(BusinessError):
     pass
 
+
+class CashAlreadyClosed(BusinessError):
+    pass
 
 class PermissionDenied(BusinessError):
     pass

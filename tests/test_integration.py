@@ -1,0 +1,466 @@
+import pytest
+from click.testing import CliRunner
+from datetime import date, timedelta
+
+from cli import cli
+from bakery.repository import DB
+from bakery.entities import Product, User
+from bakery.transactions import RegisterCustomer
+
+
+@pytest.fixture(autouse=True)
+def reset_database():
+    DB.products.clear()
+    DB.customers.clear()
+    DB.sales.clear()
+    DB.batches.clear()
+    DB.cash_register = None
+
+    DB.product_sequence = 1
+    DB.customer_sequence = 1
+    DB.sale_sequence = 1
+
+
+@pytest.fixture
+def runner():
+    return CliRunner()
+
+
+class TestProductRegistration:
+
+    def test_should_create_product(self, runner):
+        result = runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Pão Francês",
+                "--price", "0.90",
+                "--minimum-stock", "100",
+                "--expiration", "3026-05-01"
+            ],
+        )
+
+        assert result.exit_code == 0
+        assert "Produto criado: Pão Francês" in result.output
+        assert len(DB.products) == 1
+        assert DB.products[1].name == "Pão Francês"
+
+    def test_should_not_allow_duplicate_product(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Pão Francês",
+                "--price", "0.90",
+                "--expiration", "3026-05-01"
+            ],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Pão Francês",
+                "--price", "0.95",
+                "--expiration", "3026-05-01"
+            ],
+        )
+
+        assert "Produto já cadastrado" in result.output
+
+    def test_should_update_product_price(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Bolo de Cenoura",
+                "--price", "25.00",
+                "--expiration", "3026-05-01"
+            ],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "update-price",
+                "--name", "Bolo de Cenoura",
+                "--price", "32.00",
+            ],
+        )
+
+        assert "Novo preço de Bolo de Cenoura: 32.00" in result.output
+        assert DB.products[1].price == 32.00
+
+
+class TestStock:
+
+    def test_should_add_stock(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Leite", "--price", "5.00", "--expiration", "3026-05-01"],
+        )
+
+        result = runner.invoke(
+            cli,
+            ["add-stock", "--product", "Leite", "--quantity", "20"],
+        )
+
+        assert "Novo estoque: 20.0" in result.output
+        assert DB.products[1].stock == 20
+
+    def test_should_reduce_stock_after_sale(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Pão Francês",
+                "--price", "0.90",
+                "--expiration", "3026-05-01"
+            ],
+        )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Pão Francês", "--quantity", "200"],
+        )
+
+        runner.invoke(
+            cli,
+            ["sell", "--product", "Pão Francês", "--quantity", "15"],
+        )
+
+        assert DB.products[1].stock == 185
+
+    def test_should_show_low_stock(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Café",
+                "--price", "4.50",
+                "--minimum-stock", "10",
+                "--expiration", "3026-05-01"
+            ],
+        )
+        DB.products[1].stock = 8
+
+        result = runner.invoke(cli, ["low-stock"])
+
+        assert "Café: Estoque Baixo (8)" in result.output
+
+    def test_should_not_sell_without_stock(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Refrigerante", "--price", "8.00", "--expiration", "3026-05-01"],
+        )
+        DB.products[1].stock = 2
+
+        result = runner.invoke(
+            cli,
+            ["sell", "--product", "Refrigerante", "--quantity", "3"],
+        )
+
+        assert "Estoque insuficiente" in result.output
+
+
+class TestExpiration:
+
+    def test_should_register_batch(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Presunto", "--price", "20.00", "--expiration", "3026-05-01", "--minimum-stock", "20"],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "register-batch",
+                "--product", "Presunto",
+                "--quantity", "10",
+                "--expiration", "2026-05-01",
+            ],
+        )
+
+        assert "Lote registrado para Presunto" in result.output
+        assert len(DB.batches) == 1
+
+    def test_should_show_expiring_product(self, runner):
+        expiration = (date.today() + timedelta(days=3)).isoformat()
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Queijo", "--price", "18.00", "--expiration", expiration, "--minimum-stock", "10"],
+        )
+
+
+        runner.invoke(
+            cli,
+            [
+                "register-batch",
+                "--product", "Queijo",
+                "--quantity", "5",
+                "--expiration", expiration,
+            ],
+        )
+
+        result = runner.invoke(cli, ["expiration-panel"])
+
+        assert "Queijo vence em" in result.output
+
+    def test_should_not_sell_expired_product(self, runner):
+        expired = (date.today() - timedelta(days=1)).isoformat()
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Iogurte", "--price", "6.00", "--expiration", expired, "--minimum-stock", "10"],
+        )
+
+
+        runner.invoke(
+            cli,
+            [
+                "register-batch",
+                "--product", "Iogurte",
+                "--quantity", "10",
+                "--expiration", expired,
+            ],
+        )
+
+        result = runner.invoke(
+            cli,
+            ["sell", "--product", "Iogurte", "--quantity", "1"],
+        )
+
+        assert "Produto vencido" in result.output
+
+
+class TestSales:
+
+    def test_should_apply_discount(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Combo", "--price", "100.00", "--expiration", "3026-05-01"],
+        )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Combo", "--quantity", "1"],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Combo",
+                "--quantity", "1",
+                "--discount", "10",
+            ],
+        )
+
+        assert "Venda registrada. Total: R$ 90.00" in result.output
+
+    def test_should_calculate_change(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Produto", "--price", "25.00", "--expiration", "3026-05-01"],
+        )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Produto", "--quantity", "1"],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Produto",
+                "--quantity", "1",
+                "--money", "30",
+            ],
+        )
+
+        assert "Troco: R$ 5.00" in result.output
+
+    def test_should_accept_multiple_payment_methods(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Pedido", "--price", "100.00", "--expiration", "3026-05-01"],
+        )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Pedido", "--quantity", "1"],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Pedido",
+                "--quantity", "1",
+                "--money", "40",
+                "--card", "60",
+            ],
+        )
+
+        assert "Venda registrada. Total: R$ 100.00" in result.output
+
+
+class TestCashRegister:
+
+    def test_should_open_cash_register(self, runner):
+        result = runner.invoke(
+            cli,
+            ["open-cash", "--initial", "200"],
+        )
+
+        assert "Caixa aberto" in result.output
+        assert DB.cash_register is not None
+
+    def test_should_not_open_two_cash_registers(self, runner):
+        runner.invoke(cli, ["open-cash", "--initial", "200"])
+
+        result = runner.invoke(
+            cli,
+            ["open-cash", "--initial", "300"],
+        )
+
+        assert "Já existe um caixa aberto" in result.output
+
+    def test_should_register_withdrawal(self, runner):
+        runner.invoke(cli, ["open-cash", "--initial", "200"])
+
+        result = runner.invoke(
+            cli,
+            ["sangria", "--amount", "100"],
+        )
+
+        assert "Sangria registrada: R$ 100.00" in result.output
+        assert DB.cash_register.withdrawals == [100]
+
+    def test_should_close_cash_register(self, runner):
+        runner.invoke(cli, ["open-cash", "--initial", "200"])
+
+        result = runner.invoke(
+            cli,
+            ["close-cash", "--role", "Gerente"],
+        )
+
+        assert "Fechamento realizado" in result.output
+
+
+class TestCustomers:
+
+    def test_should_create_customer(self, runner):
+        result = runner.invoke(
+            cli,
+            [
+                "create-customer",
+                "--name", "João da Silva",
+                "--phone", "31999999999",
+            ],
+        )
+
+        assert "Cliente criado: João da Silva" in result.output
+
+    def test_should_link_sale_to_customer(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-customer",
+                "--name", "João da Silva",
+                "--phone", "31999999999",
+            ],
+        )
+
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Pão", "--price", "1.00", "--expiration", "3026-05-01"],
+        )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Pão", "--quantity", "10"],
+        )
+
+        runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Pão",
+                "--quantity", "2",
+                "--customer", "João da Silva",
+            ],
+        )
+
+        assert DB.sales[1].customer_id == 1
+
+
+class TestPermissions:
+
+    def test_should_not_allow_attendant_to_change_price(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Bolo", "--price", "10.00", "--expiration", "3026-05-01"],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "update-price",
+                "--name", "Bolo",
+                "--price", "20.00",
+                "--role", "Atendente",
+            ],
+        )
+
+        assert "Acesso negado" in result.output
+
+    def test_should_allow_manager_to_close_cash(self, runner):
+        runner.invoke(cli, ["open-cash", "--initial", "100"])
+
+        result = runner.invoke(
+            cli,
+            ["close-cash", "--role", "Gerente"],
+        )
+
+        assert "Fechamento realizado" in result.output
+
+
+class TestCustomizationScenarios:
+
+    def test_should_support_weight_sale_product(self, runner):
+        runner.invoke(
+            cli,
+            [
+                "create-product",
+                "--name", "Pão de Queijo",
+                "--price", "32.00",
+                "--weight",
+                "--expiration", "3026-05-01"
+            ],
+        )
+
+        product = DB.products[1]
+        quantity_in_kg = 0.350
+        total = quantity_in_kg * product.price
+
+        assert product.sold_by_weight is True
+        assert total == pytest.approx(11.20)
+
+    def test_should_mark_sale_as_delivery(self, runner):
+        runner.invoke(
+            cli,
+            ["create-product", "--name", "Pedido", "--price", "10.00", "--expiration", "3026-05-01"],
+        )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Pedido", "--quantity", "1"],
+        )
+
+        result = runner.invoke(
+            cli,
+            [
+                "sell",
+                "--product", "Pedido",
+                "--quantity", "1",
+                "--delivery", "Rua A, 123",
+            ],
+        )
+
+        assert "Entrega para: Rua A, 123" in result.output
+        assert DB.sales[1].delivery_address == "Rua A, 123"

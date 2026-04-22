@@ -16,9 +16,11 @@ class Product:
     category: str
     price: float
     minimum_stock: float
+    expiration_date: date
     stock: float = 0
     cost_price: float = 0
     sold_by_weight: bool = False
+
 
 
 @dataclass
