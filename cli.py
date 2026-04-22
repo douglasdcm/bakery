@@ -34,12 +34,9 @@ def cli():
 @click.option("--price", type=float, required=True)
 @click.option("--minimum-stock", type=float, default=0)
 @click.option("--weight", is_flag=True)
-@click.option("--expiration", required=True)
 @click.option("--role", default="Gerente")
-def create_product(name, category, price, minimum_stock, weight, expiration, role):
+def create_product(name, category, price, minimum_stock, weight, role):
     user = User("usuario", role)
-    if expiration:
-        datetime.strptime(expiration, "%Y-%m-%d").date()
     try:
         (
             app.given(preconditons.HasManagerAccess, user=user)
@@ -51,7 +48,6 @@ def create_product(name, category, price, minimum_stock, weight, expiration, rol
                 price=price,
                 minimum_stock=minimum_stock,
                 sold_by_weight=weight,
-                expiration=expiration
             ).expects(it.IsTrue)
         )
         click.echo(f"Produto criado: {name}")

@@ -11,7 +11,7 @@ from bakery.helpers import find_customer, find_product
 
 
 class CreateProduct(AbstractTransaction):
-    def do(self, name, category, price, minimum_stock, expiration, sold_by_weight=False):
+    def do(self, name, category, price, minimum_stock, sold_by_weight=False):
         product = Product(
             id=DB.product_sequence,
             name=name,
@@ -19,7 +19,6 @@ class CreateProduct(AbstractTransaction):
             price=price,
             minimum_stock=minimum_stock,
             sold_by_weight=sold_by_weight,
-            expiration_date=expiration,
             stock=minimum_stock,
         )
         DB.products[product.id] = product
