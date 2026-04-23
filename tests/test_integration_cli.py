@@ -2,24 +2,20 @@ import pytest
 from click.testing import CliRunner
 from datetime import date, timedelta
 
-from bakery.backend.helpers import low_stock_products
+from bakery.backend.utils import get_total_sales
 from cli import cli
+from bakery.backend.helpers import low_stock_products
 from bakery.backend.repository import DB
-from bakery.backend.entities import Product, User
-from bakery.backend.transactions import RegisterCustomer
+from bakery.backend.entities import Product
+from bakery.backend.database import engine
+from bakery.backend.models import Base
 
 
-@pytest.fixture(autouse=True)
-def reset_database():
-    DB.products.clear()
-    DB.customers.clear()
-    DB.sales.clear()
-    DB.batches.clear()
-    DB.cash_register = None
-
-    DB.product_sequence = 1
-    DB.customer_sequence = 1
-    DB.sale_sequence = 1
+@pytest.fixture(scope="function",autouse=True)
+def db():
+    Base.metadata.create_all(bind=engine)
+    yield
+    Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture
@@ -45,8 +41,8 @@ class TestProductRegistration:
 
         assert result.exit_code == 0
         assert "Produto criado: Pão Francês" in result.output
-        assert len(DB.products) == 1
-        assert DB.products[1].name == "Pão Francês"
+        assert len(DB.get_repository().list_products()) == 1
+        assert DB.get_repository().list_products()[0].name == "Pão Francês"
 
     def test_should_not_allow_duplicate_product(self, runner):
         runner.invoke(
@@ -97,7 +93,7 @@ class TestProductRegistration:
         )
 
         assert "Novo preço de Bolo de Cenoura: 32.00" in result.output
-        assert DB.products[1].price == 32.00
+        assert DB.get_repository().list_products()[0].price == 32.00
 
 
 class TestStock:
@@ -114,7 +110,7 @@ class TestStock:
         )
 
         assert "Novo estoque: 20.0" in result.output
-        assert DB.products[1].stock == 20
+        assert DB.get_repository().list_products()[0].stock == 20
 
     def test_should_reduce_stock_after_sale(self, runner):
         runner.invoke(
@@ -137,7 +133,7 @@ class TestStock:
             ["sell", "--product", "Pão Francês", "--quantity", "15"],
         )
 
-        assert DB.products[1].stock == 185
+        assert DB.get_repository().list_products()[0].stock == 185
 
     def test_should_show_low_stock(self, runner):
         runner.invoke(
@@ -152,7 +148,7 @@ class TestStock:
                 "10",
             ],
         )
-        DB.products[1].stock = 8
+        DB.get_repository().list_products()[0].stock = 8
 
         result = runner.invoke(cli, ["low-stock"])
 
@@ -163,7 +159,7 @@ class TestStock:
             cli,
             ["create-product", "--name", "Refrigerante", "--price", "8.00"],
         )
-        DB.products[1].stock = 2
+        DB.get_repository().list_products()[0].stock = 2
 
         result = runner.invoke(
             cli,
@@ -195,7 +191,7 @@ class TestExpiration:
         )
 
         assert "Lote registrado para Presunto" in result.output
-        assert len(DB.batches) == 1
+        assert len(DB.get_repository().list_batches()) == 1
 
     def test_should_show_expiring_product(self, runner):
         expiration = (date.today() + timedelta(days=3)).isoformat()
@@ -338,7 +334,7 @@ class TestCashRegister:
         )
 
         assert "Caixa aberto" in result.output
-        assert DB.cash_register is not None
+        assert DB.get_repository().get_cash() is not None
 
     def test_should_not_open_two_cash_registers(self, runner):
         runner.invoke(cli, ["open-cash", "--initial", "200"])
@@ -359,7 +355,7 @@ class TestCashRegister:
         )
 
         assert "Sangria registrada: R$ 100.00" in result.output
-        assert DB.cash_register.withdrawals == [100]
+        assert DB.get_repository().get_cash().withdrawals == [100]
 
     def test_should_close_cash_register(self, runner):
         runner.invoke(cli, ["open-cash", "--initial", "200"])
@@ -422,7 +418,7 @@ class TestCustomers:
             ],
         )
 
-        assert DB.sales[1].customer_id == 1
+        assert DB.get_repository().list_sales()[0].customer_id == 1
 
 
 class TestPermissions:
@@ -474,7 +470,7 @@ class TestCustomizationScenarios:
             ],
         )
 
-        product = DB.products[1]
+        product = DB.get_repository().list_products()[0]
         quantity_in_kg = 0.350
         total = quantity_in_kg * product.price
 
@@ -505,7 +501,7 @@ class TestCustomizationScenarios:
         )
 
         assert "Entrega para: Rua A, 123" in result.output
-        assert DB.sales[1].delivery_address == "Rua A, 123"
+        assert DB.get_repository().list_sales()[0].delivery_address == "Rua A, 123"
 
 
 class TestMissingScenarios:
@@ -559,7 +555,7 @@ class TestMissingScenarios:
             ],
         )
 
-        customer_sales = [sale for sale in DB.sales.values() if sale.customer_id == 1]
+        customer_sales = [sale for sale in DB.get_repository().list_sales() if sale.customer_id == 1]
 
         assert len(customer_sales) == 1
         assert customer_sales[0].total == 4.00
@@ -578,7 +574,7 @@ class TestMissingScenarios:
             ],
         )
 
-        DB.products[1].stock = 20
+        DB.get_repository().list_products()[0].stock = 20
 
         suggestions = low_stock_products()
 
@@ -596,9 +592,8 @@ class TestMissingScenarios:
         runner.invoke(cli, ["sell", "--product", "Café", "--quantity", "3"])
 
         ranking = {}
-        for sale in DB.sales.values():
-            for item in sale.items:
-                ranking[item.product_id] = ranking.get(item.product_id, 0) + item.quantity
+        for sale in DB.get_repository().list_sales():
+            ranking[sale.product_id] = ranking.get(sale.product_id, 0) + sale.quantity
 
         ordered = sorted(ranking.items(), key=lambda item: item[1], reverse=True)
 
@@ -611,7 +606,7 @@ class TestMissingScenarios:
 
         runner.invoke(cli, ["sell", "--product", "Produto", "--quantity", "2"])
 
-        total_revenue = sum(sale.total for sale in DB.sales.values())
+        total_revenue = get_total_sales()
 
         assert total_revenue == 100.00
 
@@ -680,7 +675,7 @@ class TestPermissions:
         )
 
         assert "Acesso negado" in result.output
-        assert DB.products[1].price == 10.00
+        assert DB.get_repository().list_products()[0].price == 10.00
 
 
     def test_should_allow_manager_to_change_price(self, runner):
@@ -697,7 +692,7 @@ class TestPermissions:
         )
 
         assert "Novo preço de Bolo: 20.00" in result.output
-        assert DB.products[1].price == 20.00
+        assert DB.get_repository().list_products()[0].price == 20.00
 
 
     def test_should_not_allow_attendant_to_close_cash(self, runner):
@@ -736,7 +731,7 @@ class TestPermissions:
         )
 
         assert "Venda registrada" in result.output
-        assert DB.products[1].stock == 8
+        assert DB.get_repository().list_products()[0].stock == 8
 
 
     def test_should_allow_attendant_to_open_cash(self, runner):
@@ -746,7 +741,7 @@ class TestPermissions:
         )
 
         assert "Caixa aberto" in result.output
-        assert DB.cash_register is not None
+        assert DB.get_repository().get_cash() is not None
 
 
     def test_should_not_allow_attendant_to_create_product_if_restricted(self, runner):
@@ -813,7 +808,7 @@ class TestPermissionEdgeCases:
             ],
         )
 
-        assert DB.products[1].price != 999
+        assert DB.get_repository().list_products()[0].price != 999
 
 
 # ==========================================================
@@ -824,7 +819,7 @@ class TestPermissionBusinessIntegrity:
 
     def test_manager_action_should_not_break_stock_rules(self, runner):
         runner.invoke(cli, ["create-product", "--name", "Leite", "--price", "5"])
-        DB.products[1].stock = 2
+        DB.get_repository().list_products()[0].stock = 2
 
         result = runner.invoke(
             cli,

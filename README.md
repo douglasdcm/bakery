@@ -906,3 +906,11 @@ Feature: Access control based on user roles
     Given a restricted operation
     When a user without permission executes it
     Then the system must block the execution
+
+
+create database
+# run once
+from bakery.backend.database import engine
+from bakery.backend.models import Base
+
+Base.metadata.create_all(bind=engine)

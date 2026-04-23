@@ -2,6 +2,7 @@ from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel
 
 from bakery.backend.repository import DB
 from bakery.backend.helpers import low_stock_products, expiring_batches
+from bakery.backend.utils import get_total_sales
 
 
 class DashboardPage(QWidget):
@@ -27,12 +28,12 @@ class DashboardPage(QWidget):
         self.refresh()
 
     def refresh(self):
-        if DB.cash_register:
+        if DB.get_repository().get_cash():
             self.cash_label.setText("Caixa: Aberto")
         else:
             self.cash_label.setText("Caixa: Fechado")
 
-        total = sum(sale.total for sale in DB.sales.values())
+        total = get_total_sales()
         self.sales_label.setText(f"Total vendido hoje: R$ {total:.2f}")
 
         self.low_stock_label.setText(f"Produtos com estoque baixo: {len(low_stock_products())}")

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import click
 from bakery.backend.entities import User
-from bakery.backend.repository import DB
+from bakery.backend.repository import DB, Repository
 from bakery.backend.exceptions import (
     BusinessError,
 )
@@ -20,7 +20,9 @@ from bakery.backend.scenarios import (
     scenario_sangria_withdraw_cash,
     scenario_sell,
     scenario_update_price,
+    scenario_login_user
 )
+from bakery.backend.transactions import LOGIN_SESSION
 
 # ==========================================================
 # CLICK CLI
@@ -30,6 +32,17 @@ from bakery.backend.scenarios import (
 def cli():
     """Sistema de Padaria usando Guará."""
 
+
+@cli.command()
+@click.option("--username", required=True)
+@click.option("--password", required=True)
+def login(username, password):
+    try:
+        user = scenario_login_user(username, password)
+        LOGIN_SESSION.current_user = user
+        click.echo(f"Logado como {user.username} ({user.role})")
+    except BusinessError as e:
+        click.echo(str(e))
 
 @cli.command()
 @click.option("--name", required=True)
@@ -141,7 +154,7 @@ def low_stock():
 @cli.command()
 def expiration_panel():
     for batch in expiring_batches():
-        product = DB.products[batch.product_id]
+        product = DB.get_repository().products[batch.product_id]
         click.echo(f"{product.name} vence em {batch.expiration_date.isoformat()}")
 
 

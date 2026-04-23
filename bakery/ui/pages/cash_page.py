@@ -37,7 +37,7 @@ class CashPage(QWidget):
         self.refresh()
 
     def refresh(self):
-        if DB.cash_register:
+        if DB.get_cash():
             self.status.setText("Caixa aberto")
         else:
             self.status.setText("Caixa fechado")

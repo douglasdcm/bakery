@@ -1,0 +1,57 @@
+from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Date
+from bakery.backend.database import Base
+
+
+class ProductModel(Base):
+    __tablename__ = "products"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, unique=True, nullable=False)
+    category = Column(String)
+    price = Column(Float)
+    stock = Column(Float, default=0)
+    minimum_stock = Column(Float, default=0)
+    sold_by_weight = Column(Boolean, default=False)
+
+
+class CustomerModel(Base):
+    __tablename__ = "customers"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String)
+    phone = Column(String)
+
+
+class UserModel(Base):
+    __tablename__ = "users"
+
+    username = Column(String, primary_key=True)
+    role = Column(String)
+    password = Column(String)
+
+
+class SaleModel(Base):
+    __tablename__ = "sales"
+
+    id = Column(Integer, primary_key=True)
+    total = Column(Float)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
+    delivery_address = Column(String)
+
+
+class BatchModel(Base):
+    __tablename__ = "batches"
+
+    id = Column(Integer, primary_key=True)
+    product_id = Column(Integer, ForeignKey("products.id"))
+    quantity = Column(Float)
+    expiration_date = Column(Date)
+
+
+class CashRegisterModel(Base):
+    __tablename__ = "cash_register"
+
+    id = Column(Integer, primary_key=True)
+    initial_value = Column(Float)
+    closed = Column(Boolean, default=False)

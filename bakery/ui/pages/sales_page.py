@@ -68,7 +68,7 @@ class SalesPage(QWidget):
     def refresh(self):
         self.product.clear()
 
-        for product in DB.products.values():
+        for product in DB.get_repository().list_products():
             self.product.addItem(product.name)
 
     def sell(self):

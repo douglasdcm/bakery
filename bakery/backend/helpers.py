@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from bakery.backend.entities import User
-from bakery.backend.repository import DB
+from bakery.backend.repository import DB, Repository
 from bakery.backend.exceptions import (
     BusinessError,
 )
@@ -12,22 +11,26 @@ from bakery.backend.exceptions import (
 # ==========================================================
 
 
-CURRENT_USER = User("admin", "Gerente")
 
 
 def find_product(name):
-    for product in DB.products.values():
-        if product.name.lower() == name.lower():
-            return product
-    raise BusinessError(f"Produto '{name}' não encontrado")
-
+    result = DB.get_repository().get_product_by_name(name)
+    if not result:
+        raise BusinessError(f"Produto '{name}' não encontrado")
+    return result
 
 def find_customer(name):
-    for customer in DB.customers.values():
-        if customer.name.lower() == name.lower():
-            return customer
-    raise BusinessError(f"Cliente '{name}' não encontrado")
+    result =  DB.get_repository().get_customer_by_name(name)
+    if not result:
+        raise BusinessError(f"Cliente '{name}' não encontrado")
+    return result
 
+
+def find_user(name):
+    result = DB.get_repository().get_user_by_name(name)
+    if not result:
+        raise BusinessError(f"Usuário '{name}' não encontrado")
+    return result
 
 # ==========================================================
 # REPORTS
@@ -35,9 +38,9 @@ def find_customer(name):
 
 
 def low_stock_products():
-    return [product for product in DB.products.values() if product.stock < product.minimum_stock]
+    return [product for product in DB.get_repository().list_products() if product.stock < product.minimum_stock]
 
 
 def expiring_batches(days=3):
     limit = date.today() + timedelta(days=days)
-    return [batch for batch in DB.batches if date.today() <= batch.expiration_date <= limit]
+    return [batch for batch in DB.get_repository().list_batches() if date.today() <= batch.expiration_date <= limit]

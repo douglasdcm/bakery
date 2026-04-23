@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Dict, List, Optional
 
 # ==========================================================
 # ENTITIES
 # ==========================================================
+
 
 
 @dataclass
@@ -77,3 +78,5 @@ class CashRegister:
 class User:
     username: str
     role: str
+    secret: str = None
+    logged_in: bool = False

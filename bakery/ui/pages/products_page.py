@@ -43,7 +43,7 @@ class ProductsPage(QWidget):
 
         text = self.search.text().lower()
 
-        for product in DB.products.values():
+        for product in DB.get_repository().list_products():
             if text and text not in product.name.lower():
                 continue
 

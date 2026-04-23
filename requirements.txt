@@ -1,3 +1,4 @@
 click
 guara
 PySide6
+sqlalchemy

@@ -7,6 +7,9 @@ class BusinessError(Exception):
     pass
 
 
+class UserAlreadyLogged(Exception):
+    pass
+
 class DuplicateProduct(BusinessError):
     pass
 

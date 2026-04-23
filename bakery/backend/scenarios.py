@@ -6,9 +6,6 @@ from datetime import datetime
 from bakery.backend import preconditons
 
 from bakery.backend import transactions
-from bakery.backend.helpers import (
-    CURRENT_USER,
-)
 from bakery.backend.entities import User
 import logging
 
@@ -17,10 +14,17 @@ LOGGER = logging.getLogger(__name__)
 app = Application()
 
 
+def scenario_login_user(username, secret):
+    return (
+        app.given(preconditons.IsNotUserLoggedIn, username=username)
+        .execute(transactions.AuthenticateUser, username=username, secret=secret)
+        .result
+    ) 
+
 def scenario_open_cash(initial):
     (
             app.given(preconditons.HasNotOpenCash).execute(
-                transactions.OpenCashRegister, user=CURRENT_USER, initial_value=initial
+                transactions.OpenCashRegister, user=transactions.LOGIN_SESSION.current_user, initial_value=initial
             )
         )
 
@@ -93,7 +97,8 @@ def scenario_update_price(name, price, user):
 def scenario_create_product(name, category, price, minimum_stock, weight, role):
     user = User("usuario", role)
     (
-        app.given(preconditons.HasManagerAccess, user=user)
+        app.given(preconditons.IsUserLogged)
+        .given(preconditons.HasManagerAccess, user=user)
         .and_(preconditons.HasNotRegistredProduct, name=name)
         .when(
             transactions.CreateProduct,
