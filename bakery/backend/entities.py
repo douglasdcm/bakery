@@ -67,12 +67,18 @@ class Sale:
 
 @dataclass
 class CashRegister:
+    id: int
     opened_by: str
     initial_value: float
     opened_at: datetime = field(default_factory=datetime.now)
-    withdrawals: List[float] = field(default_factory=list)
+    withdrawal: float = 0
     closed_at: Optional[datetime] = None
 
+@dataclass
+class Withdrawals():
+    id: int
+    cash_register_id: int
+    withdrawal: float
 
 @dataclass
 class User:

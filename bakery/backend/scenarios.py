@@ -9,6 +9,8 @@ from bakery.backend import transactions
 from bakery.backend.entities import User
 import logging
 
+from bakery.backend.helpers import IsGreatherThanOrEqualTo
+
 LOGGER = logging.getLogger(__name__)
 
 app = Application()
@@ -23,14 +25,18 @@ def scenario_login_user(username, secret):
 
 def scenario_open_cash(initial):
     (
-            app.given(preconditons.HasNotOpenCash).execute(
-                transactions.OpenCashRegister, user=transactions.LOGIN_SESSION.current_user, initial_value=initial
+            app.given(preconditons.HasNotOpenCash)
+            .when(
+                transactions.OpenCashRegister,
+                user=transactions.LOGIN_SESSION.current_user,
+                initial_value=initial
             )
+            .expects(it.IsNotNone)
         )
 
 def scenario_register_batch(product, quantity, expiration):
     (
-        app.given(preconditons.HasProductInStock, name=product, quantity=quantity).execute(
+        app.given(preconditons.HasRegistredProduct, name=product).execute(
             transactions.RegisterBatch,
             product_name=product,
             quantity=quantity,
@@ -51,21 +57,26 @@ def scenario_close_cash(role):
 
 
 def scenario_sangria_withdraw_cash(amount):
-    (app.given(preconditons.HasOpenCash).execute(transactions.WithdrawCash, amount=amount))
+    (
+        app.given(preconditons.HasOpenCash)
+        .when(transactions.WithdrawCash, amount=amount)
+        .expects(it.IsEqualTo, amount)
+        )
+
 
 
 def scenario_sell(product, quantity, customer, discount, money, card, delivery):
     return (
         app.given(preconditons.HasStock, product_name=product, quantity=quantity)
         .and_(preconditons.IsProductInValidExpirationDate, product_name=product)
-        .execute(
+        .when(
             transactions.RegisterSale,
             items=[(product, quantity)],
             customer_name=customer,
             discount=discount,
             payments={"Dinheiro": money, "Cartão": card},
             delivery=delivery,
-        )
+        ).expects(it.IsNotNone)
         .result
     )
 
@@ -81,7 +92,8 @@ def scenario_create_customer(name, phone):
 def scenario_add_stock(product, quantity):
     return (
         app.given(preconditons.HasRegistredProduct, name=product)
-        .execute(transactions.AddStock, product_name=product, quantity=quantity)
+        .when(transactions.AddStock, product_name=product, quantity=quantity)
+        .expects(IsGreatherThanOrEqualTo, quantity)
         .result
     )
 

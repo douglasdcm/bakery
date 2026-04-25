@@ -28,7 +28,7 @@ class DashboardPage(QWidget):
         self.refresh()
 
     def refresh(self):
-        if DB.get_repository().get_cash():
+        if DB.get_cash_register():
             self.cash_label.setText("Caixa: Aberto")
         else:
             self.cash_label.setText("Caixa: Fechado")

@@ -53,5 +53,16 @@ class CashRegisterModel(Base):
     __tablename__ = "cash_register"
 
     id = Column(Integer, primary_key=True)
+    opened_by= Column(String)
+    opened_at= Column(Date)
+    closed_at=Column(Date)
+    withdrawals= Column(Float)   
     initial_value = Column(Float)
     closed = Column(Boolean, default=False)
+
+class WithdrawalsModel(Base):
+    __tablename__ = "cash_register_withdrawals"
+
+    id = Column(Integer, primary_key=True)
+    cash_register_id = Column(Integer, ForeignKey("cash_register.id"))
+    withdrawal = Column(Float)

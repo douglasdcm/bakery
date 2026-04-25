@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import click
 from bakery.backend.entities import User
-from bakery.backend.repository import DB, Repository
+from bakery.backend.repository import DB
 from bakery.backend.exceptions import (
     BusinessError,
 )
@@ -154,7 +154,7 @@ def low_stock():
 @cli.command()
 def expiration_panel():
     for batch in expiring_batches():
-        product = DB.get_repository().products[batch.product_id]
+        product = DB.get_product_by_id(batch.product_id)
         click.echo(f"{product.name} vence em {batch.expiration_date.isoformat()}")
 
 
