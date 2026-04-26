@@ -27,7 +27,7 @@ def scenario_login_user(username, secret):
 def scenario_open_cash(initial):
     (
         app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.HasNotOpenCash)
+        .and_(preconditons.IsNotOpenCashRegister)
         .when(
             transactions.OpenCashRegister,
             user=transactions.LOGIN_SESSION.current_user,
@@ -40,7 +40,8 @@ def scenario_open_cash(initial):
 def scenario_register_batch(product, quantity, expiration):
     (
         app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsRegistredProduct, name=product).execute(
+        .and_(preconditons.IsRegistredProduct, name=product)
+        .execute(
             transactions.RegisterBatch,
             product_name=product,
             quantity=quantity,
@@ -54,7 +55,7 @@ def scenario_close_cash(role):
     return (
         app.given(preconditons.IsUserLoggedIn)
         .and_(preconditons.IsManager, user=user)
-        .given(preconditons.HasOpenCash)
+        .given(preconditons.IsOpenCashRegister)
         .execute(transactions.CloseCashRegister)
         .result
     )
@@ -63,7 +64,7 @@ def scenario_close_cash(role):
 def scenario_sangria_withdraw_cash(amount):
     (
         app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.HasOpenCash)
+        .and_(preconditons.IsOpenCashRegister)
         .when(transactions.WithdrawCash, amount=amount)
         .expects(it.IsEqualTo, amount)
     )
@@ -72,6 +73,7 @@ def scenario_sangria_withdraw_cash(amount):
 def scenario_sell(product, quantity, customer, discount, money, card, delivery):
     return (
         app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsOpenCashRegister)
         .and_(preconditons.AreValidValuesToSell, money=money, quantity=quantity)
         .and_(
             preconditons.IsEnoughMoneyToBuy,
@@ -99,9 +101,8 @@ def scenario_sell(product, quantity, customer, discount, money, card, delivery):
 def scenario_create_customer(name, phone):
     (
         app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.HasNotCustomer, name=name, phone=phone).execute(
-            transactions.RegisterCustomer, name=name, phone=phone
-        )
+        .and_(preconditons.HasNotCustomer, name=name, phone=phone)
+        .execute(transactions.RegisterCustomer, name=name, phone=phone)
     )
 
 

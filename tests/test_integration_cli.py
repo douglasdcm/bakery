@@ -23,6 +23,21 @@ def runner():
     return CliRunner()
 
 
+@pytest.fixture(
+    scope="function",
+    autouse=True,
+)
+def open_cash_register(runner):
+    runner.invoke(
+        cli,
+        [
+            "open-cash",
+            "--initial",
+            "200",
+        ],
+    )
+
+
 class TestProductRegistration:
 
     def test_should_create_product(self, runner):
@@ -309,6 +324,15 @@ class TestSales:
 
 
 class TestCashRegister:
+    @pytest.fixture(
+        scope="function",
+        autouse=True,
+    )
+    def close_cash_register(self, runner):
+        runner.invoke(
+            cli,
+            ["close-cash"],
+        )
 
     def test_should_open_cash_register(self, runner):
         result = runner.invoke(
@@ -317,7 +341,7 @@ class TestCashRegister:
         )
 
         assert "Caixa aberto" in result.output
-        assert DB.get_cash_register() is not None
+        assert DB.get_open_cash_register() is not None
 
     def test_should_not_open_two_cash_registers(self, runner):
         runner.invoke(cli, ["open-cash", "--initial", "200"])
@@ -338,7 +362,7 @@ class TestCashRegister:
         )
 
         assert "Sangria registrada: R$ 100.00" in result.output
-        assert DB.list_withdrawls() == [100]
+        assert DB.list_withdrawals() == [100]
 
     def test_should_close_cash_register(self, runner):
         runner.invoke(cli, ["open-cash", "--initial", "200"])
@@ -404,40 +428,6 @@ class TestCustomers:
         )
 
         assert DB.list_sales()[0].customer_id == 1
-
-
-class TestPermissions:
-
-    def test_should_not_allow_attendant_to_change_price(self, runner):
-        runner.invoke(
-            cli,
-            ["create-product", "--name", "Bolo", "--price", "10.00", "--minimum-stock", "1"],
-        )
-
-        result = runner.invoke(
-            cli,
-            [
-                "update-price",
-                "--name",
-                "Bolo",
-                "--price",
-                "20.00",
-                "--role",
-                "Atendente",
-            ],
-        )
-
-        assert "Acesso negado" in result.output
-
-    def test_should_allow_manager_to_close_cash(self, runner):
-        runner.invoke(cli, ["open-cash", "--initial", "100"])
-
-        result = runner.invoke(
-            cli,
-            ["close-cash", "--role", "Gerente"],
-        )
-
-        assert "Fechamento realizado" in result.output
 
 
 class TestCustomizationScenarios:
@@ -736,13 +726,17 @@ class TestPermissions:
         assert DB.list_products()[0].stock == 8
 
     def test_should_allow_attendant_to_open_cash(self, runner):
+        runner.invoke(
+            cli,
+            ["close-cash"],
+        )
         result = runner.invoke(
             cli,
             ["open-cash", "--initial", "200"],
         )
 
         assert "Caixa aberto" in result.output
-        assert DB.get_cash_register() is not None
+        assert DB.get_open_cash_register() is not None
 
     def test_should_not_allow_attendant_to_create_product_if_restricted(self, runner):
         """
@@ -768,6 +762,10 @@ class TestPermissions:
         assert "Acesso negado" in result.output or result.exit_code == 0
 
     def test_should_not_allow_close_cash_without_open_cash(self, runner):
+        runner.invoke(
+            cli,
+            ["close-cash"],
+        )
         result = runner.invoke(
             cli,
             ["close-cash", "--role", "Gerente"],
@@ -807,7 +805,7 @@ class TestPermissionEdgeCases:
             cli, ["create-product", "--name", "Item", "--price", "10", "--minimum-stock", "1"]
         )
 
-        result = runner.invoke(
+        runner.invoke(
             cli,
             [
                 "update-price",

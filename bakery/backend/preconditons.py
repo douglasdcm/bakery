@@ -1,6 +1,5 @@
 from guara.abstract_transaction import AbstractTransaction
 from datetime import date
-from bakery.backend.entities import User
 from bakery.backend.repository import DB
 from bakery.backend.exceptions import (
     BusinessError,
@@ -80,23 +79,6 @@ class HasNotCustomer(AbstractTransaction):
             raise DuplicateProduct("Cliente já cadastrado")
 
 
-def _has_open_cash():
-    return DB.get_cash_register() and DB.get_cash_register().closed_at is False
-
-
-class HasNotOpenCash(AbstractTransaction):
-    def do(self):
-        if _has_open_cash():
-            raise CashAlreadyOpen("Já existe um caixa aberto")
-
-
-class HasOpenCash(AbstractTransaction):
-    def do(self):
-        if _has_open_cash():
-            return
-        raise CashAlreadyClosed("Nenhum caixa aberto")
-
-
 class HasStock(AbstractTransaction):
     def do(self, product_name, quantity):
         product = DB.get_product_by_name(product_name)
@@ -128,16 +110,27 @@ class IsNotUserLoggedIn(AbstractTransaction):
             raise UserAlreadyLogged("Usuário já está logado")
 
 
-class IsOpenCashRegister(AbstractTransaction):
-    def __init__(self, user: User, initial_value):
-        self.user = user
-        self.initial_value = initial_value
+# =========================
+# CASH REGISTER
+# =========================
 
+
+class IsOpenCashRegister(AbstractTransaction):
     def do(self):
-        if DB.get_cash_register() and DB.get_cash_register().closed_at is None:
+        if DB.get_open_cash_register():
+            return
+        raise CashAlreadyClosed("Nenhum caixa aberto")
+
+
+class IsNotOpenCashRegister(AbstractTransaction):
+    def do(self):
+        if DB.get_open_cash_register():
             raise CashAlreadyOpen("Já existe um caixa aberto")
 
 
+# =========================
+# USERS
+# =========================
 class IsUserLoggedIn(AbstractTransaction):
     def do(self):
         return

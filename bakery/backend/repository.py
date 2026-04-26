@@ -1,6 +1,5 @@
 from typing import List
 
-from sqlalchemy.orm import Session
 from bakery.backend.database import SessionLocal
 from bakery.backend.entities import (
     Batch,
@@ -34,7 +33,7 @@ def session_scope():
         yield session
         session.commit()
         session.flush()
-    except:
+    except Exception:
         session.rollback()
         raise
     finally:
@@ -225,40 +224,45 @@ class Repository:
             opened_by=model.opened_by,
             initial_value=model.initial_value,
             closed_at=model.closed,
-            withdrawal=model.withdrawals,
+            closed=model.closed,
         )
 
-    def update_cash_register(self, amount):
-        with session_scope() as session:
-            cash_register = DB.get_open_cash_register()
-            cash_register.withdrawal = amount
-            model = session.query(CashRegisterModel).filter_by(id=cash_register.id).first()
-            model.withdrawals = cash_register.withdrawal
-            session.flush()
-            return self._convert_to_cash_register(model)
-
-    def open_cash_register(self, initial):
-        with session_scope() as session:
-            model = CashRegisterModel(initial_value=initial, closed=False)
-            session.add(model)
-            return self._convert_to_cash_register(model)
-
-    def get_open_cash_register(self):
-        with session_scope() as session:
-            model = session.query(CashRegisterModel).filter_by(closed=False).first()
-            return self._convert_to_cash_register(model)
-
-    def close_cash_register(self):
-        cash = self.get_open_cash_register()
-        if cash:
-            cash.closed = True
-        return cash
-
-    def get_cash_register(self):
+    def _get_cash_register(self):
         with session_scope() as session:
             model = session.query(CashRegisterModel).first()
             if model:
                 return self._convert_to_cash_register(model)
+
+    def get_open_cash_register(self):
+        with session_scope() as session:
+            model = session.query(CashRegisterModel).filter_by(closed=False).first()
+            if model:
+                return self._convert_to_cash_register(model)
+
+    def open_cash_register(self, initial):
+        with session_scope() as session:
+            cash = self._get_cash_register()
+            if not cash:
+                model = CashRegisterModel(initial_value=initial, closed=False)
+                session.add(model)
+                return
+            if cash.closed is False:
+                return cash
+            else:
+                model = session.query(CashRegisterModel).first()
+                model.closed = False
+                session.flush()
+                return self._convert_to_cash_register(model)
+
+    def close_cash_register(self):
+        with session_scope() as session:
+            cash = self.get_open_cash_register()
+            if cash:
+                model = session.query(CashRegisterModel).first()
+                model.closed = True
+                session.flush()
+                return self._convert_to_cash_register(model)
+            return self._get_cash_register()
 
     # =========================
     # Withdrawal
@@ -268,33 +272,16 @@ class Repository:
             id=model.id, cash_register_id=model.cash_register_id, withdrawal=model.withdrawal
         )
 
-    def get_withdrawals(self):
-        with session_scope() as session:
-            open_cash_register = self.get_open_cash_register()
-            models = (
-                session.query(WithdrawalsModel)
-                .filter_by(cash_register_id=open_cash_register.id)
-                .all()
-            )
-            return [self._convert_to_withdrawl(model).withdrawal for model in models]
-
     def add_withdrawal(self, withdrawal):
         with session_scope() as session:
             cash_register = self.get_open_cash_register()
-            cash_register.withdrawal = withdrawal
             model = WithdrawalsModel(cash_register_id=cash_register.id, withdrawal=withdrawal)
             session.add(model)
-            DB.update_cash_register(withdrawal)
             return self._convert_to_withdrawl(model)
 
-    def list_withdrawls(self):
+    def list_withdrawals(self):
         with session_scope() as session:
-            open_cash_register = self.get_cash_register()
-            models = (
-                session.query(WithdrawalsModel)
-                .filter_by(cash_register_id=open_cash_register.id)
-                .all()
-            )
+            models = session.query(WithdrawalsModel).all()
             return [self._convert_to_withdrawl(model).withdrawal for model in models]
 
     # =========================

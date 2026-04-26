@@ -1,4 +1,4 @@
-from bakery.backend.repository import DB, Repository
+from bakery.backend.repository import DB
 
 
 def get_total_sales():

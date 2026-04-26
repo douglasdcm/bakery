@@ -66,9 +66,8 @@ class CashRegisterModel(Base):
     opened_by = Column(String)
     opened_at = Column(Date)
     closed_at = Column(Date)
-    withdrawals = Column(Float)
     initial_value = Column(Float)
-    closed = Column(Boolean, default=False)
+    closed = Column(Boolean, default=True)
 
 
 class WithdrawalsModel(Base):

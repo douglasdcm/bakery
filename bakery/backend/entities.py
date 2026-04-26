@@ -71,8 +71,8 @@ class CashRegister:
     opened_by: str
     initial_value: float
     opened_at: datetime = field(default_factory=datetime.now)
-    withdrawal: float = 0
     closed_at: Optional[datetime] = None
+    closed: bool = True
 
 
 @dataclass

@@ -94,8 +94,7 @@ class RegisterSale(AbstractTransaction):
 
 class OpenCashRegister(AbstractTransaction):
     def do(self, user: User, initial_value):
-        DB.open_cash_register(initial_value)
-        return DB.get_cash_register()
+        return DB.open_cash_register(initial_value)
 
 
 class WithdrawCash(AbstractTransaction):
@@ -109,7 +108,7 @@ class CloseCashRegister(AbstractTransaction):
         total_sales = get_total_sales()
         return {
             "total_sales": total_sales,
-            "withdrawals": sum(DB.list_withdrawls()),
+            "withdrawals": sum(DB.list_withdrawals()),
         }
 
 
