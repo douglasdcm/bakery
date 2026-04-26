@@ -20,7 +20,6 @@ class CreateProduct(AbstractTransaction):
             price=price,
             minimum_stock=minimum_stock,
             sold_by_weight=sold_by_weight,
-            stock=minimum_stock,
         )
         DB.add_product(product)
         return True

@@ -53,7 +53,7 @@ class Repository:
                 price=product.price,
                 minimum_stock=product.minimum_stock,
                 sold_by_weight=product.sold_by_weight,
-                stock=product.minimum_stock,
+                stock=product.stock,
             )
             session.add(model)
             return self._convert_to_product(model)

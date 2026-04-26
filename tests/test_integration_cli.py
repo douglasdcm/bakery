@@ -148,6 +148,10 @@ class TestStock:
                 "10",
             ],
         )
+        runner.invoke(
+            cli,
+            ["add-stock", "--product", "Café", "--quantity", "10"],
+        )
         result = runner.invoke(
             cli,
             ["sell", "--product", "Café", "--quantity", "2"],
