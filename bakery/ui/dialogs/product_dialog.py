@@ -47,7 +47,6 @@ class ProductDialog(QDialog):
         try:
             scenario_create_product(
                 name=self.name.text(),
-                category="Padaria",
                 price=self.price.value(),
                 minimum_stock=self.minimum_stock.value(),
                 weight=self.by_weight.isChecked(),

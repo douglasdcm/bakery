@@ -48,14 +48,13 @@ def login(username, password):
 
 @cli.command()
 @click.option("--name", required=True)
-@click.option("--category", default="Padaria")
 @click.option("--price", type=float, required=True)
 @click.option("--minimum-stock", type=float, default=0)
 @click.option("--weight", is_flag=True)
 @click.option("--role", default="Gerente")
-def create_product(name, category, price, minimum_stock, weight, role):
+def create_product(name, price, minimum_stock, weight, role):
     try:
-        scenario_create_product(name, category, price, minimum_stock, weight, role)
+        scenario_create_product(name, price, minimum_stock, weight, role)
         click.echo(f"Produto criado: {name}")
     except BusinessError as error:
         click.echo(str(error))

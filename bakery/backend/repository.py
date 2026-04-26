@@ -50,7 +50,6 @@ class Repository:
         with session_scope() as session:
             model = ProductModel(
                 name=product.name,
-                category=product.category,
                 price=product.price,
                 minimum_stock=product.minimum_stock,
                 sold_by_weight=product.sold_by_weight,
@@ -63,7 +62,6 @@ class Repository:
         return Product(
             id=model.id,
             name=model.name,
-            category=model.category,
             price=model.price,
             minimum_stock=model.minimum_stock,
             sold_by_weight=model.sold_by_weight,
@@ -78,7 +76,6 @@ class Repository:
                 raise Exception("Produto não encontrado")
 
             model.name = product.name
-            model.category = product.category
             model.price = product.price
             model.minimum_stock = product.minimum_stock
             model.sold_by_weight = product.sold_by_weight

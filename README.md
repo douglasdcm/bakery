@@ -564,7 +564,6 @@ class CreateProductPage(QWidget):
                 .execute(
                     transactions.CreateProduct,
                     name=self.name.text(),
-                    category="Padaria",
                     price=self.price.value(),
                     minimum_stock=self.minimum_stock.value(),
                     sold_by_weight=self.by_weight.isChecked(),

@@ -13,11 +13,10 @@ from bakery.backend.utils import get_total_sales
 
 
 class CreateProduct(AbstractTransaction):
-    def do(self, name, category, price, minimum_stock, sold_by_weight=False):
+    def do(self, name, price, minimum_stock, sold_by_weight=False):
         product = Product(
             id=len(DB.list_products()) + 1,
             name=name,
-            category=category,
             price=price,
             minimum_stock=minimum_stock,
             sold_by_weight=sold_by_weight,

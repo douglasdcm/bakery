@@ -107,7 +107,7 @@ def scenario_update_price(name, price, user):
     )
 
 
-def scenario_create_product(name, category, price, minimum_stock, weight, role):
+def scenario_create_product(name, price, minimum_stock, weight, role):
     user = User("usuario", role)
     (
         app.given(preconditons.IsUserLogged)
@@ -116,7 +116,6 @@ def scenario_create_product(name, category, price, minimum_stock, weight, role):
         .when(
             transactions.CreateProduct,
             name=name,
-            category=category,
             price=price,
             minimum_stock=minimum_stock,
             sold_by_weight=weight,

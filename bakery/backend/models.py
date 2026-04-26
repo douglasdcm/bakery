@@ -7,7 +7,6 @@ class ProductModel(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String, unique=True, nullable=False)
-    category = Column(String)
     price = Column(Float)
     stock = Column(Float, default=0)
     minimum_stock = Column(Float, default=0)

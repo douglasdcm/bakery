@@ -577,7 +577,7 @@ class TestMissingScenarios:
             ],
         )
 
-        DB.list_products()[0].stock = 20
+        runner.invoke(cli, ["sell", "--product", "Farinha", "--quantity", "10"])
 
         suggestions = low_stock_products()
 
@@ -618,7 +618,6 @@ class TestMissingScenarios:
         product = Product(
             id=1,
             name="Bolo",
-            category="Padaria",
             price=30.00,
             cost_price=18.00,
             minimum_stock=1,

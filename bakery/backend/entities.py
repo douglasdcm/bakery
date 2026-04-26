@@ -13,7 +13,6 @@ from typing import Dict, List, Optional
 class Product:
     id: int
     name: str
-    category: str
     price: float
     minimum_stock: float
     stock: float = 0
