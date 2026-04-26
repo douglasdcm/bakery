@@ -26,7 +26,8 @@ def scenario_login_user(username, secret):
 
 def scenario_open_cash(initial):
     (
-        app.given(preconditons.HasNotOpenCash)
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.HasNotOpenCash)
         .when(
             transactions.OpenCashRegister,
             user=transactions.LOGIN_SESSION.current_user,
@@ -38,7 +39,8 @@ def scenario_open_cash(initial):
 
 def scenario_register_batch(product, quantity, expiration):
     (
-        app.given(preconditons.HasRegistredProduct, name=product).execute(
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsRegistredProduct, name=product).execute(
             transactions.RegisterBatch,
             product_name=product,
             quantity=quantity,
@@ -50,7 +52,8 @@ def scenario_register_batch(product, quantity, expiration):
 def scenario_close_cash(role):
     user = User("usuario", role)
     return (
-        app.given(preconditons.HasManagerAccess, user=user)
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager, user=user)
         .given(preconditons.HasOpenCash)
         .execute(transactions.CloseCashRegister)
         .result
@@ -59,7 +62,8 @@ def scenario_close_cash(role):
 
 def scenario_sangria_withdraw_cash(amount):
     (
-        app.given(preconditons.HasOpenCash)
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.HasOpenCash)
         .when(transactions.WithdrawCash, amount=amount)
         .expects(it.IsEqualTo, amount)
     )
@@ -67,7 +71,17 @@ def scenario_sangria_withdraw_cash(amount):
 
 def scenario_sell(product, quantity, customer, discount, money, card, delivery):
     return (
-        app.given(preconditons.HasStock, product_name=product, quantity=quantity)
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.AreValidValuesToSell, money=money, quantity=quantity)
+        .and_(
+            preconditons.IsEnoughMoneyToBuy,
+            money=money,
+            card=card,
+            product_name=product,
+            quantity=quantity,
+            discount=discount,
+        )
+        .and_(preconditons.HasStock, product_name=product, quantity=quantity)
         .and_(preconditons.IsProductInValidExpirationDate, product_name=product)
         .when(
             transactions.RegisterSale,
@@ -84,7 +98,8 @@ def scenario_sell(product, quantity, customer, discount, money, card, delivery):
 
 def scenario_create_customer(name, phone):
     (
-        app.given(preconditons.HasNotCustomer, name=name, phone=phone).execute(
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.HasNotCustomer, name=name, phone=phone).execute(
             transactions.RegisterCustomer, name=name, phone=phone
         )
     )
@@ -92,7 +107,9 @@ def scenario_create_customer(name, phone):
 
 def scenario_add_stock(product, quantity):
     return (
-        app.given(preconditons.HasRegistredProduct, name=product)
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager)
+        .and_(preconditons.IsRegistredProduct, name=product)
         .when(transactions.AddStock, product_name=product, quantity=quantity)
         .expects(IsGreatherThanOrEqualTo, quantity)
         .result
@@ -101,8 +118,10 @@ def scenario_add_stock(product, quantity):
 
 def scenario_update_price(name, price, user):
     (
-        app.given(preconditons.HasManagerAccess, user=user)
-        .and_(preconditons.HasRegistredProduct, name=name)
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager)
+        .and_(preconditons.IsManager, user=user)
+        .and_(preconditons.IsRegistredProduct, name=name)
         .execute(transactions.UpdateProductPrice, name=name, price=price)
     )
 
@@ -110,9 +129,11 @@ def scenario_update_price(name, price, user):
 def scenario_create_product(name, price, minimum_stock, weight, role):
     user = User("usuario", role)
     (
-        app.given(preconditons.IsUserLogged)
-        .and_(preconditons.HasManagerAccess, user=user)
-        .and_(transactions.AreValidValuesToRegistreProduct, price=price, minimum_stock=minimum_stock)
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager, user=user)
+        .and_(
+            preconditons.AreValidValuesToRegistreProduct, price=price, minimum_stock=minimum_stock
+        )
         .and_(preconditons.HasNotRegistredProduct, name=name)
         .when(
             transactions.CreateProduct,

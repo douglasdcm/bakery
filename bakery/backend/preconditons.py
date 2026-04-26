@@ -1,7 +1,7 @@
 from guara.abstract_transaction import AbstractTransaction
 from datetime import date
 from bakery.backend.entities import User
-from bakery.backend.repository import DB, Repository
+from bakery.backend.repository import DB
 from bakery.backend.exceptions import (
     BusinessError,
     CashAlreadyClosed,
@@ -20,7 +20,29 @@ from bakery.backend.transactions import LOGIN_SESSION
 # ==========================================================
 
 
-class HasRegistredProduct(AbstractTransaction):
+class IsEnoughMoneyToBuy(AbstractTransaction):
+    def do(self, money, card, product_name, quantity, discount):
+        product = DB.get_product_by_name(product_name)
+        to_pay = product.price * quantity
+        to_pay_with_discount = to_pay - (to_pay * discount)
+        assert (
+            money + card >= to_pay_with_discount
+        ), f"Quantia não é suficiente para pagar a compra de R$ {to_pay_with_discount}"
+
+
+class AreValidValuesToSell(AbstractTransaction):
+    def do(self, money=0, quantity=0):
+        assert money > 0, "Quantia tem que ser acima de R$ 0.00"
+        assert quantity > 0, "Quantidade precisa ser acima de 0"
+
+
+class AreValidValuesToRegistreProduct(AbstractTransaction):
+    def do(self, price=0, minimum_stock=0):
+        assert price > 0, "Preço tem que ser acima de R$ 0.00"
+        assert minimum_stock > 0, "Estoque mínimo precisa ser acima de 0"
+
+
+class IsRegistredProduct(AbstractTransaction):
     """
     name: str
     """
@@ -116,7 +138,7 @@ class IsOpenCashRegister(AbstractTransaction):
             raise CashAlreadyOpen("Já existe um caixa aberto")
 
 
-class IsUserLogged(AbstractTransaction):
+class IsUserLoggedIn(AbstractTransaction):
     def do(self):
         return
         user = LOGIN_SESSION.current_user
@@ -125,7 +147,7 @@ class IsUserLogged(AbstractTransaction):
             raise BusinessError("Usuário não autenticado")
 
 
-class HasManagerAccess(AbstractTransaction):
-    def do(self, user):
-        if user.role != "Gerente":
+class IsManager(AbstractTransaction):
+    def do(self, user=None):
+        if user and user.role != "Gerente":
             raise PermissionDenied("Acesso negado")

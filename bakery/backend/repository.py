@@ -147,7 +147,7 @@ class Repository:
     # SALE ITEMS
     # =========================
 
-    def _convert_to_sale_item(self,model: SaleItemModel):
+    def _convert_to_sale_item(self, model: SaleItemModel):
         return SaleItem(
             id=model.id,
             product_id=model.product_id,
@@ -204,8 +204,10 @@ class Repository:
             sale_items = []
             sale_models = session.query(SaleModel).all()
             for sale_model in sale_models:
-                sale_item_models = session.query(SaleItemModel).filter_by(sale_id=sale_model.id).all()
-                for sale_item_model in sale_item_models: 
+                sale_item_models = (
+                    session.query(SaleItemModel).filter_by(sale_id=sale_model.id).all()
+                )
+                for sale_item_model in sale_item_models:
                     sale_item = self._convert_to_sale_item(sale_item_model)
                     sale_items.append(sale_item)
                 sale_ = self._convert_to_sale(sale_model, sale_items)
