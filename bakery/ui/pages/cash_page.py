@@ -8,7 +8,11 @@ from PySide6.QtWidgets import (
 )
 
 from bakery.backend.repository import DB
-from bakery.backend.scenarios import scenario_close_cash, scenario_open_cash, scenario_sangria_withdraw_cash
+from bakery.backend.scenarios import (
+    scenario_close_cash,
+    scenario_open_cash,
+    scenario_sangria_withdraw_cash,
+)
 
 
 class CashPage(QWidget):

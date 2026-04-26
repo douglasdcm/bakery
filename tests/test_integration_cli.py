@@ -11,7 +11,7 @@ from bakery.backend.database import engine
 from bakery.backend.models import Base
 
 
-@pytest.fixture(scope="function",autouse=True)
+@pytest.fixture(scope="function", autouse=True)
 def db():
     Base.metadata.create_all(bind=engine)
     yield
@@ -515,8 +515,8 @@ class TestMissingScenarios:
         sale = Sale(
             id=1,
             items=[
-                SaleItem(product_id=1, quantity=2, unit_price=8.00),
-                SaleItem(product_id=2, quantity=3, unit_price=5.00),
+                SaleItem(1, 1, product_id=1, quantity=2, unit_price=8.00),
+                SaleItem(1, 1, product_id=2, quantity=3, unit_price=5.00),
             ],
         )
 
@@ -596,7 +596,8 @@ class TestMissingScenarios:
 
         ranking = {}
         for sale in DB.list_sales():
-            ranking[sale.product_id] = ranking.get(sale.product_id, 0) + sale.quantity
+            for item in sale.items:
+                ranking[item.product_id] = ranking.get(item.product_id, 0) + item.quantity
 
         ordered = sorted(ranking.items(), key=lambda item: item[1], reverse=True)
 
@@ -662,6 +663,7 @@ class TestMissingScenarios:
 # PERMISSIONS TESTS (COMPLETE & CONSOLIDATED)
 # ==========================================================
 
+
 class TestPermissions:
 
     def test_should_not_allow_attendant_to_change_price(self, runner):
@@ -671,15 +673,17 @@ class TestPermissions:
             cli,
             [
                 "update-price",
-                "--name", "Bolo",
-                "--price", "20.00",
-                "--role", "Atendente",
+                "--name",
+                "Bolo",
+                "--price",
+                "20.00",
+                "--role",
+                "Atendente",
             ],
         )
 
         assert "Acesso negado" in result.output
         assert DB.list_products()[0].price == 10.00
-
 
     def test_should_allow_manager_to_change_price(self, runner):
         runner.invoke(cli, ["create-product", "--name", "Bolo", "--price", "10.00"])
@@ -688,15 +692,17 @@ class TestPermissions:
             cli,
             [
                 "update-price",
-                "--name", "Bolo",
-                "--price", "20.00",
-                "--role", "Gerente",
+                "--name",
+                "Bolo",
+                "--price",
+                "20.00",
+                "--role",
+                "Gerente",
             ],
         )
 
         assert "Novo preço de Bolo: 20.00" in result.output
         assert DB.list_products()[0].price == 20.00
-
 
     def test_should_not_allow_attendant_to_close_cash(self, runner):
         runner.invoke(cli, ["open-cash", "--initial", "100"])
@@ -708,7 +714,6 @@ class TestPermissions:
 
         assert "Acesso negado" in result.output
 
-
     def test_should_allow_manager_to_close_cash(self, runner):
         runner.invoke(cli, ["open-cash", "--initial", "100"])
 
@@ -719,7 +724,6 @@ class TestPermissions:
 
         assert "Fechamento realizado" in result.output
 
-
     def test_should_allow_attendant_to_sell(self, runner):
         runner.invoke(cli, ["create-product", "--name", "Pão", "--price", "1.00"])
         runner.invoke(cli, ["add-stock", "--product", "Pão", "--quantity", "10"])
@@ -728,14 +732,15 @@ class TestPermissions:
             cli,
             [
                 "sell",
-                "--product", "Pão",
-                "--quantity", "2",
+                "--product",
+                "Pão",
+                "--quantity",
+                "2",
             ],
         )
 
         assert "Venda registrada" in result.output
         assert DB.list_products()[0].stock == 8
-
 
     def test_should_allow_attendant_to_open_cash(self, runner):
         result = runner.invoke(
@@ -746,7 +751,6 @@ class TestPermissions:
         assert "Caixa aberto" in result.output
         assert DB.get_cash_register() is not None
 
-
     def test_should_not_allow_attendant_to_create_product_if_restricted(self, runner):
         """
         Only valid if your business rule enforces manager-only product creation.
@@ -756,15 +760,17 @@ class TestPermissions:
             cli,
             [
                 "create-product",
-                "--name", "Produto X",
-                "--price", "10.00",
-                "--role", "Atendente",
+                "--name",
+                "Produto X",
+                "--price",
+                "10.00",
+                "--role",
+                "Atendente",
             ],
         )
 
         # Adjust depending on your rule
         assert "Acesso negado" in result.output or result.exit_code == 0
-
 
     def test_should_not_allow_close_cash_without_open_cash(self, runner):
         result = runner.invoke(
@@ -779,6 +785,7 @@ class TestPermissions:
 # EDGE PERMISSION SCENARIOS
 # ==========================================================
 
+
 class TestPermissionEdgeCases:
 
     def test_should_block_price_update_for_non_existing_product(self, runner):
@@ -786,14 +793,16 @@ class TestPermissionEdgeCases:
             cli,
             [
                 "update-price",
-                "--name", "Inexistente",
-                "--price", "50",
-                "--role", "Gerente",
+                "--name",
+                "Inexistente",
+                "--price",
+                "50",
+                "--role",
+                "Gerente",
             ],
         )
 
         assert "Produto não encontrado" in result.output
-
 
     def test_should_not_allow_attendant_to_bypass_permissions(self, runner):
         """
@@ -805,9 +814,12 @@ class TestPermissionEdgeCases:
             cli,
             [
                 "update-price",
-                "--name", "Item",
-                "--price", "999",
-                "--role", "Atendente",
+                "--name",
+                "Item",
+                "--price",
+                "999",
+                "--role",
+                "Atendente",
             ],
         )
 
@@ -817,6 +829,7 @@ class TestPermissionEdgeCases:
 # ==========================================================
 # OPTIONAL BUSINESS VALIDATION LINKED TO PERMISSIONS
 # ==========================================================
+
 
 class TestPermissionBusinessIntegrity:
 
@@ -828,26 +841,32 @@ class TestPermissionBusinessIntegrity:
             cli,
             [
                 "sell",
-                "--product", "Leite",
-                "--quantity", "5",
+                "--product",
+                "Leite",
+                "--quantity",
+                "5",
             ],
         )
 
         # Even manager cannot bypass stock rules
         assert "Estoque insuficiente" in result.output
 
-
     def test_manager_cannot_sell_expired_products(self, runner):
         expired = (date.today() - timedelta(days=1)).isoformat()
 
-        runner.invoke(cli, ["create-product", "--name", "Iogurte", "--price", "6", "--minimum-stock", "20"])
+        runner.invoke(
+            cli, ["create-product", "--name", "Iogurte", "--price", "6", "--minimum-stock", "20"]
+        )
         runner.invoke(
             cli,
             [
                 "register-batch",
-                "--product", "Iogurte",
-                "--quantity", "10",
-                "--expiration", expired,
+                "--product",
+                "Iogurte",
+                "--quantity",
+                "10",
+                "--expiration",
+                expired,
             ],
         )
 

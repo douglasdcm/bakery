@@ -21,18 +21,20 @@ def scenario_login_user(username, secret):
         app.given(preconditons.IsNotUserLoggedIn, username=username)
         .execute(transactions.AuthenticateUser, username=username, secret=secret)
         .result
-    ) 
+    )
+
 
 def scenario_open_cash(initial):
     (
-            app.given(preconditons.HasNotOpenCash)
-            .when(
-                transactions.OpenCashRegister,
-                user=transactions.LOGIN_SESSION.current_user,
-                initial_value=initial
-            )
-            .expects(it.IsNotNone)
+        app.given(preconditons.HasNotOpenCash)
+        .when(
+            transactions.OpenCashRegister,
+            user=transactions.LOGIN_SESSION.current_user,
+            initial_value=initial,
         )
+        .expects(it.IsNotNone)
+    )
+
 
 def scenario_register_batch(product, quantity, expiration):
     (
@@ -55,14 +57,12 @@ def scenario_close_cash(role):
     )
 
 
-
 def scenario_sangria_withdraw_cash(amount):
     (
         app.given(preconditons.HasOpenCash)
         .when(transactions.WithdrawCash, amount=amount)
         .expects(it.IsEqualTo, amount)
-        )
-
+    )
 
 
 def scenario_sell(product, quantity, customer, discount, money, card, delivery):
@@ -76,7 +76,8 @@ def scenario_sell(product, quantity, customer, discount, money, card, delivery):
             discount=discount,
             payments={"Dinheiro": money, "Cartão": card},
             delivery=delivery,
-        ).expects(it.IsNotNone)
+        )
+        .expects(it.IsNotNone)
         .result
     )
 

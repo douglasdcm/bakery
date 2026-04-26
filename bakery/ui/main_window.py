@@ -69,7 +69,6 @@ class MainWindow(QMainWindow):
         layout.addLayout(menu, 1)
         layout.addWidget(self.pages, 4)
 
-
     def show_page(self, index):
         page = self.pages.widget(index)
 

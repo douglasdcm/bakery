@@ -9,7 +9,6 @@ from typing import Dict, List, Optional
 # ==========================================================
 
 
-
 @dataclass
 class Product:
     id: int
@@ -38,6 +37,8 @@ class Customer:
 
 @dataclass
 class SaleItem:
+    id: int
+    sale_id: int
     product_id: int
     quantity: float
     unit_price: float
@@ -74,11 +75,13 @@ class CashRegister:
     withdrawal: float = 0
     closed_at: Optional[datetime] = None
 
+
 @dataclass
-class Withdrawals():
+class Withdrawals:
     id: int
     cash_register_id: int
     withdrawal: float
+
 
 @dataclass
 class User:

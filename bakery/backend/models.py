@@ -40,6 +40,17 @@ class SaleModel(Base):
     delivery_address = Column(String)
 
 
+class SaleItemModel(Base):
+    __tablename__ = "sale_items"
+
+    id = Column(Integer, primary_key=True)
+    sale_id = Column(Integer, ForeignKey("sales.id"), nullable=True)
+    product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
+    quantity = Column(Float)
+    unit_price = Column(Float)
+    total = Column(Float)
+
+
 class BatchModel(Base):
     __tablename__ = "batches"
 
@@ -53,12 +64,13 @@ class CashRegisterModel(Base):
     __tablename__ = "cash_register"
 
     id = Column(Integer, primary_key=True)
-    opened_by= Column(String)
-    opened_at= Column(Date)
-    closed_at=Column(Date)
-    withdrawals= Column(Float)   
+    opened_by = Column(String)
+    opened_at = Column(Date)
+    closed_at = Column(Date)
+    withdrawals = Column(Float)
     initial_value = Column(Float)
     closed = Column(Boolean, default=False)
+
 
 class WithdrawalsModel(Base):
     __tablename__ = "cash_register_withdrawals"

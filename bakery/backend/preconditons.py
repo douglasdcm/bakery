@@ -58,9 +58,10 @@ class HasNotCustomer(AbstractTransaction):
             raise DuplicateProduct("Cliente já cadastrado")
 
 
-
 def _has_open_cash():
     return DB.get_cash_register() and DB.get_cash_register().closed_at is False
+
+
 class HasNotOpenCash(AbstractTransaction):
     def do(self):
         if _has_open_cash():
@@ -72,8 +73,6 @@ class HasOpenCash(AbstractTransaction):
         if _has_open_cash():
             return
         raise CashAlreadyClosed("Nenhum caixa aberto")
-
-
 
 
 class HasStock(AbstractTransaction):
@@ -99,11 +98,13 @@ class IsValidRole(AbstractTransaction):
     def do(self, role):
         pass
 
+
 class IsNotUserLoggedIn(AbstractTransaction):
     def do(self, username):
         user = DB.get_user_by_name(username)
         if user.logged_in is True:
             raise UserAlreadyLogged("Usuário já está logado")
+
 
 class IsOpenCashRegister(AbstractTransaction):
     def __init__(self, user: User, initial_value):
@@ -122,6 +123,7 @@ class IsUserLogged(AbstractTransaction):
 
         if not user:
             raise BusinessError("Usuário não autenticado")
+
 
 class HasManagerAccess(AbstractTransaction):
     def do(self, user):

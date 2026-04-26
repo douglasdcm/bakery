@@ -15,7 +15,7 @@ from bakery.backend.utils import get_total_sales
 class CreateProduct(AbstractTransaction):
     def do(self, name, category, price, minimum_stock, sold_by_weight=False):
         product = Product(
-            id=len(DB.list_products())+1,
+            id=len(DB.list_products()) + 1,
             name=name,
             category=category,
             price=price,
@@ -63,14 +63,22 @@ class RegisterSale(AbstractTransaction):
 
         for product_name, quantity in items:
             product = DB.get_product_by_name(product_name)
-            sale_items.append(SaleItem(product.id, quantity, product.price))
+            sale_items.append(
+                SaleItem(
+                    len(DB._list_sale_items()) + 1,
+                    len(DB.list_sales()) + 1,
+                    product.id,
+                    quantity,
+                    product.price,
+                )
+            )
 
         customer_id = None
         if customer_name:
             customer_id = DB.get_customer_by_name(customer_name).id
 
         sale = Sale(
-            id=len(DB.list_sales())+1,
+            id=len(DB.list_sales()) + 1,
             items=sale_items,
             customer_id=customer_id,
             discount_percent=discount,
@@ -96,8 +104,7 @@ class OpenCashRegister(AbstractTransaction):
 class WithdrawCash(AbstractTransaction):
     def do(self, amount):
         return DB.add_withdrawal(amount).withdrawal
-        
-        
+
 
 class CloseCashRegister(AbstractTransaction):
     def do(self):
@@ -108,6 +115,7 @@ class CloseCashRegister(AbstractTransaction):
             "withdrawals": sum(DB.list_withdrawls()),
         }
 
+
 class AuthenticateUser(AbstractTransaction):
     def do(self, username, secret) -> User:
         user = DB.users.get(username)
@@ -116,7 +124,9 @@ class AuthenticateUser(AbstractTransaction):
         user.logged_in = True
         return user
 
+
 class Session:
     current_user: User | None = None
+
 
 LOGIN_SESSION = Session()

@@ -20,13 +20,14 @@ from bakery.backend.scenarios import (
     scenario_sangria_withdraw_cash,
     scenario_sell,
     scenario_update_price,
-    scenario_login_user
+    scenario_login_user,
 )
 from bakery.backend.transactions import LOGIN_SESSION
 
 # ==========================================================
 # CLICK CLI
 # ==========================================================
+
 
 @click.group()
 def cli():
@@ -43,6 +44,7 @@ def login(username, password):
         click.echo(f"Logado como {user.username} ({user.role})")
     except BusinessError as e:
         click.echo(str(e))
+
 
 @cli.command()
 @click.option("--name", required=True)
@@ -123,8 +125,6 @@ def open_cash(initial):
         click.echo("Caixa aberto")
     except BusinessError as error:
         click.echo(str(error))
-
-
 
 
 @cli.command()
