@@ -49,7 +49,7 @@ def login(username, password):
 @cli.command()
 @click.option("--name", required=True)
 @click.option("--price", type=float, required=True)
-@click.option("--minimum-stock", type=float, default=0)
+@click.option("--minimum-stock", type=float, required=True)
 @click.option("--weight", is_flag=True)
 @click.option("--role", default="Gerente")
 def create_product(name, price, minimum_stock, weight, role):

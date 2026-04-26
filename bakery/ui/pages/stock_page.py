@@ -30,9 +30,10 @@ class StockPage(QWidget):
         self.refresh()
 
     def refresh(self):
-        self.table.setRowCount(len(DB.products))
+        products = DB.list_products()
+        self.table.setRowCount(len(products))
 
-        for row, product in enumerate(DB.products.values()):
+        for row, product in enumerate(products):
             status = "OK"
             if product.stock < product.minimum_stock:
                 status = "Estoque baixo"

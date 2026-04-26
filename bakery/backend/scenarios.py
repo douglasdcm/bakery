@@ -111,7 +111,8 @@ def scenario_create_product(name, price, minimum_stock, weight, role):
     user = User("usuario", role)
     (
         app.given(preconditons.IsUserLogged)
-        .given(preconditons.HasManagerAccess, user=user)
+        .and_(preconditons.HasManagerAccess, user=user)
+        .and_(transactions.AreValidValuesToRegistreProduct, price=price, minimum_stock=minimum_stock)
         .and_(preconditons.HasNotRegistredProduct, name=name)
         .when(
             transactions.CreateProduct,

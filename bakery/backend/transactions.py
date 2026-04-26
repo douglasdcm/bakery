@@ -1,16 +1,21 @@
 from typing import List
 
 from guara.abstract_transaction import AbstractTransaction
-from datetime import datetime
-from bakery.backend.entities import Product, Customer, Batch, Sale, User, SaleItem
+from bakery.backend.entities import Product,  Sale, User, SaleItem
 from bakery.backend.exceptions import BusinessError
-from bakery.backend.repository import Repository, DB
+from bakery.backend.repository import DB
 from bakery.backend.utils import get_total_sales
 
 # ==========================================================
 # TRANSACTIONS
 # ==========================================================
 
+
+class AreValidValuesToRegistreProduct(AbstractTransaction):
+    def do(self, price=0, minimum_stock=0):
+        assert price > 0, "Preço tem que ser acima de R$ 0.00"
+        assert minimum_stock > 0, "Estoque mínimo precisa ser acima de 0"
+        
 
 class CreateProduct(AbstractTransaction):
     def do(self, name, price, minimum_stock, sold_by_weight=False):
