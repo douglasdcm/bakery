@@ -66,6 +66,13 @@ class Sale:
 
 
 @dataclass
+class Rating:
+    customer_id: int
+    product_id: int
+    rating: float
+
+
+@dataclass
 class CashRegister:
     id: int
     opened_by: str
@@ -84,7 +91,8 @@ class Withdrawals:
 
 @dataclass
 class User:
-    username: str
+    id: int
+    name: str
     role: str
     secret: str = None
     logged_in: bool = False

@@ -1,6 +1,6 @@
+import logging
 from typing import List
-
-from guara.abstract_transaction import AbstractTransaction
+from guara.abstract_transaction import LOGGER, AbstractTransaction
 from bakery.backend.entities import Product, Sale, User, SaleItem
 from bakery.backend.exceptions import BusinessError
 from bakery.backend.repository import DB
@@ -10,6 +10,17 @@ from bakery.backend.utils import get_total_sales
 # TRANSACTIONS
 # ==========================================================
 
+
+class CreateUser(AbstractTransaction):
+    def do(self, name, secret, role):
+        user = User(
+            id=len(DB.list_users()) + 1,
+            name=name,
+            secret=secret,
+            role=role,
+        )
+        DB.add_user(user)
+        return DB.get_user_by_name(name)
 
 class CreateProduct(AbstractTransaction):
     def do(self, name, price, minimum_stock, sold_by_weight=False):
@@ -28,15 +39,14 @@ class UpdateProductPrice(AbstractTransaction):
     def do(self, name, price):
         product = DB.get_product_by_name(name)
         product.price = price
-        DB.update_product(product)
-        return True
+        return DB.update_product(product)
 
 
 class AddStock(AbstractTransaction):
     def do(self, product_name, quantity):
         product = DB.get_product_by_name(product_name)
         product.stock += quantity
-        DB.update_product(product)
+        product = DB.update_product(product)
         return product.stock
 
 
@@ -89,11 +99,17 @@ class RegisterSale(AbstractTransaction):
             product.stock -= quantity
             DB.update_product(product)
 
+        # for item in sale_items:
+        #     rating = DB.get_rating(customer_id, item.product_id)
+        #     if rating:
+        #         DB.update_rating(customer_id, item.product_id)
+        #         continue
+        #     DB.add_rating(customer_id, item.product_id)
         return sale
 
 
 class OpenCashRegister(AbstractTransaction):
-    def do(self, user: User, initial_value):
+    def do(self, initial_value):
         return DB.open_cash_register(initial_value)
 
 
@@ -114,15 +130,25 @@ class CloseCashRegister(AbstractTransaction):
 
 class AuthenticateUser(AbstractTransaction):
     def do(self, username, secret) -> User:
-        user = DB.users.get(username)
+        user = DB.get_user_by_name(username)
         if not user or user.secret != secret:
             raise BusinessError("Credenciais inválidas")
+        # saves session locally
+        with open("session", "w") as f:
+            # TODO save a token based on user data
+            f.write(username)
         user.logged_in = True
+        user = DB.update_user_by_name(user)
         return user
 
 
-class Session:
+class UserSession:
     current_user: User | None = None
+    def __init__(self):
+        with open("session", "r") as f:
+            username = f.read()
+            user = DB.get_user_by_name(username)
+            if user and user.logged_in:
+                UserSession.current_user = user
 
 
-LOGIN_SESSION = Session()

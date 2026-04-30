@@ -1,23 +1,33 @@
 from guara.abstract_transaction import AbstractTransaction
 from datetime import date
+
 from bakery.backend.repository import DB
 from bakery.backend.exceptions import (
     BusinessError,
     CashAlreadyClosed,
+    DatabaseErrorItemNotFound,
     DuplicateProduct,
     InsufficientStock,
     PermissionDenied,
     ProductExpired,
     CashAlreadyOpen,
-    ProductNotFound,
+    UserAlreadyCreated,
     UserAlreadyLogged,
 )
-from bakery.backend.transactions import LOGIN_SESSION
+from bakery.backend.transactions import UserSession
 
 # ==========================================================
 # PRE-CONDITIONS
 # ==========================================================
 
+
+class IsNotUserCreatedYet(AbstractTransaction):
+    def do(self, username):
+        try:
+            DB.get_user_by_name(username)
+        except DatabaseErrorItemNotFound:
+            return
+        raise UserAlreadyCreated
 
 class IsEnoughMoneyToBuy(AbstractTransaction):
     def do(self, money, card, product_name, quantity, discount):
@@ -41,17 +51,22 @@ class AreValidValuesToRegistreProduct(AbstractTransaction):
         assert minimum_stock > 0, "Estoque mínimo precisa ser acima de 0"
 
 
+class AreValidValuesToCreateUser(AbstractTransaction):
+    def do(self, name, secret, role):
+        MAX_NAME_CHAR = 25
+        MIN_SECRET_CHAR = 5
+        assert name.strip() not in [None, ""], "Nome do usuário não pode ser vazio"
+        assert len(name) <= MAX_NAME_CHAR, f"Nome do usuário não pode ter mais do que {MAX_NAME_CHAR} caracteres"
+        assert secret not in [None, ""], "Senha do usuário não pode ser vazia"
+        assert len(secret) >= MIN_SECRET_CHAR, f"Senha do usuário precisa ter {MIN_SECRET_CHAR} caracteres no mínimo"
+        assert role.lower() in ["atendente", "gerente"], "Função do usuário precisa ser Atendente ou Gerente"
 class IsRegistredProduct(AbstractTransaction):
     """
     name: str
     """
 
     def do(self, name):
-        for product in DB.list_products():
-            if product.name.lower() == name.lower():
-                return
-        raise ProductNotFound("Produto não encontrado")
-
+        DB.get_product_by_name(name)
 
 class HasProductInStock(AbstractTransaction):
     """
@@ -133,14 +148,14 @@ class IsNotOpenCashRegister(AbstractTransaction):
 # =========================
 class IsUserLoggedIn(AbstractTransaction):
     def do(self):
-        return
-        user = LOGIN_SESSION.current_user
-
+        user = UserSession().current_user
         if not user:
             raise BusinessError("Usuário não autenticado")
 
 
 class IsManager(AbstractTransaction):
-    def do(self, user=None):
-        if user and user.role != "Gerente":
+    def do(self):
+        current_user = UserSession().current_user
+        user = DB.get_user_by_name(current_user.name)
+        if user and user.role.lower() != "gerente":
             raise PermissionDenied("Acesso negado")

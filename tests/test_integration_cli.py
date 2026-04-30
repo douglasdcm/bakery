@@ -27,13 +27,67 @@ def runner():
     scope="function",
     autouse=True,
 )
-def open_cash_register(runner):
+def open_cash_register(runner, db):
     runner.invoke(
         cli,
         [
             "open-cash",
             "--initial",
             "200",
+        ],
+    )
+
+@pytest.fixture(
+    scope="function",
+    autouse=True,
+)
+def create_user_manager_an_login(runner, db):
+    runner.invoke(
+        cli,
+        [
+            "create-user",
+            "--name",
+            "foo",
+            "--secret",
+            "foo123",
+            "--role",
+            "gerente",
+        ],
+    )
+
+    runner.invoke(
+        cli,
+        [
+            "login",
+            "--username",
+            "foo",
+            "--secret",
+            "foo123"
+        ],
+    )
+
+def create_user_chashier_an_login(runner):
+    runner.invoke(
+        cli,
+        [
+            "create-user",
+            "--name",
+            "bla",
+            "--secret",
+            "bla123",
+            "--role",
+            "atendente",
+        ],
+    )
+
+    runner.invoke(
+        cli,
+        [
+            "login",
+            "--username",
+            "bla",
+            "--secret",
+            "bla123"
         ],
     )
 
@@ -115,7 +169,7 @@ class TestStock:
         )
 
         assert "Novo estoque: 20.0" in result.output
-        assert DB.list_products()[0].stock == 20
+        assert DB.get_product_by_name("Leite").stock == 20
 
     def test_should_reduce_stock_after_sale(self, runner):
         runner.invoke(
@@ -653,7 +707,7 @@ class TestPermissions:
         runner.invoke(
             cli, ["create-product", "--name", "Bolo", "--price", "10.00", "--minimum-stock", "1"]
         )
-
+        create_user_chashier_an_login(runner)
         result = runner.invoke(
             cli,
             [
@@ -661,9 +715,7 @@ class TestPermissions:
                 "--name",
                 "Bolo",
                 "--price",
-                "20.00",
-                "--role",
-                "Atendente",
+                "20.00"
             ],
         )
 
@@ -682,9 +734,7 @@ class TestPermissions:
                 "--name",
                 "Bolo",
                 "--price",
-                "20.00",
-                "--role",
-                "Gerente",
+                "20.00"
             ],
         )
 
@@ -693,7 +743,7 @@ class TestPermissions:
 
     def test_should_not_allow_attendant_to_close_cash(self, runner):
         runner.invoke(cli, ["open-cash", "--initial", "100"])
-
+        create_user_chashier_an_login(runner)
         result = runner.invoke(
             cli,
             ["close-cash", "--role", "Atendente"],
@@ -751,8 +801,6 @@ class TestPermissions:
                 "Produto X",
                 "--price",
                 "10.00",
-                "--role",
-                "Atendente",
                 "--minimum-stock",
                 "1",
             ],
@@ -781,7 +829,7 @@ class TestPermissions:
 
 class TestPermissionEdgeCases:
 
-    def test_should_block_price_update_for_non_existing_product(self, runner):
+    def test_should_block_price_update_for_non_existing_product(self, runner: CliRunner):
         result = runner.invoke(
             cli,
             [
@@ -789,13 +837,11 @@ class TestPermissionEdgeCases:
                 "--name",
                 "Inexistente",
                 "--price",
-                "50",
-                "--role",
-                "Gerente",
+                "50"
             ],
         )
 
-        assert "Produto não encontrado" in result.output
+        assert "Produto não encontrado" in result.exception.args
 
     def test_should_not_allow_attendant_to_bypass_permissions(self, runner):
         """

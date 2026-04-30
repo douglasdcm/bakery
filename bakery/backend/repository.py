@@ -4,6 +4,7 @@ from bakery.backend.database import SessionLocal
 from bakery.backend.entities import (
     Batch,
     CashRegister,
+    Rating,
     Withdrawals,
     Customer,
     Product,
@@ -11,8 +12,10 @@ from bakery.backend.entities import (
     SaleItem,
     User,
 )
+from bakery.backend.exceptions import DatabaseErrorItemNotFound
 from bakery.backend.models import (
     BatchModel,
+    RatingModel,
     SaleItemModel,
     WithdrawalsModel,
     ProductModel,
@@ -45,6 +48,16 @@ class Repository:
     # PRODUCTS
     # =========================
 
+    def _convert_to_product(self, model: ProductModel):
+        return Product(
+            id=model.id,
+            name=model.name,
+            price=model.price,
+            minimum_stock=model.minimum_stock,
+            sold_by_weight=model.sold_by_weight,
+            stock=model.stock,
+        )
+
     def add_product(self, product: Product):
         with session_scope() as session:
             model = ProductModel(
@@ -57,23 +70,9 @@ class Repository:
             session.add(model)
             return self._convert_to_product(model)
 
-    def _convert_to_product(self, model: ProductModel):
-        return Product(
-            id=model.id,
-            name=model.name,
-            price=model.price,
-            minimum_stock=model.minimum_stock,
-            sold_by_weight=model.sold_by_weight,
-            stock=model.stock,
-        )
-
     def update_product(self, product: Product):
         with session_scope() as session:
             model = session.query(ProductModel).filter_by(id=product.id).first()
-
-            if not model:
-                raise Exception("Produto não encontrado")
-
             model.name = product.name
             model.price = product.price
             model.minimum_stock = product.minimum_stock
@@ -85,6 +84,8 @@ class Repository:
     def get_product_by_name(self, name):
         with session_scope() as session:
             model = session.query(ProductModel).filter_by(name=name).first()
+            if not model:
+                raise DatabaseErrorItemNotFound("Produto não encontrado") 
             return self._convert_to_product(model)
 
     def get_product_by_id(self, id_):
@@ -100,22 +101,45 @@ class Repository:
     # =========================
     # USERS
     # =========================
+    def _convert_to_user(self, model: UserModel):
+        return User(
+            id=model.id,
+            name=model.username,
+            role=model.role,
+            secret=model.secret,
+            logged_in=model.logged_in
+        )
+
+    def list_users(self):
+        with session_scope() as session:
+            models = session.query(UserModel).all()
+            return [self._convert_to_user(model) for model in models]
 
     def get_user_by_name(self, username):
         with session_scope() as session:
             model = session.query(UserModel).filter_by(username=username).first()
+            if not model:
+                raise DatabaseErrorItemNotFound(f"Usuário '{username}' não encontrado")
             return self._convert_to_user(model)
 
-    def _convert_to_user(self, model):
-        return User(
-            username=model.username,
-            role=model.role,
-            secret=model.password,
-        )
 
-    def add_user(self, username, role, password):
+    def update_user_by_name(self, user: User):
         with session_scope() as session:
-            user = UserModel(username=username, role=role, password=password)
+            model = session.query(UserModel).filter_by(
+                username=user.name, role=user.role).first()
+            model.logged_in = user.logged_in
+            session.flush()
+            return self._convert_to_user(model)
+
+
+    def add_user(self, user: User):
+        with session_scope() as session:
+            user = UserModel(
+                id=user.id,
+                username=user.name,
+                role=user.role,
+                secret=user.secret
+            )
             session.add(user)
 
     # =========================
@@ -172,6 +196,41 @@ class Repository:
         with session_scope() as session:
             models = session.query(SaleItemModel).all()
             return [self._convert_to_sale_item(model) for model in models]
+
+    # =========================
+    # RATING
+    # =========================
+
+    def _convert_to_rating(self, model: RatingModel):
+        return Rating(
+            customer_id=model.customer_id,
+            product_id=model.produc_id,
+            rating=model.rating,
+        )
+
+    def add_rating(self, customer_id, product_id):
+        with session_scope() as session:
+            model = RatingModel(
+                customer_id=customer_id,
+                product_id=product_id,
+                rating=1,
+            )
+            session.add(model)
+            return self._convert_to_rating(model)
+
+    def get_rating(self, customer_id, product_id):
+        with session_scope() as session:
+            model = session.query(RatingModel).filter_by(customer_id=customer_id, product_id=product_id).first()
+            if model:
+                return self._convert_to_rating(model)
+
+    def update_rating(self, customer_id, product_id):
+        with session_scope() as session:
+            rating = DB.get_rating(customer_id, product_id)
+            if rating:
+                rating.rating += 1
+                session.flush()
+                return rating
 
     # =========================
     # SALES
@@ -245,7 +304,7 @@ class Repository:
             if not cash:
                 model = CashRegisterModel(initial_value=initial, closed=False)
                 session.add(model)
-                return
+                return self._convert_to_cash_register(model)
             if cash.closed is False:
                 return cash
             else:

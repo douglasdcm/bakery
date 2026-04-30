@@ -13,6 +13,14 @@ class ProductModel(Base):
     sold_by_weight = Column(Boolean, default=False)
 
 
+
+class RatingModel(Base):
+    __tablename__ = "ratings"
+
+    customer_id = Column(Integer, primary_key=True)
+    produc_id = Column(Integer, primary_key=True)
+    rating = Column(Float)
+
 class CustomerModel(Base):
     __tablename__ = "customers"
 
@@ -24,9 +32,11 @@ class CustomerModel(Base):
 class UserModel(Base):
     __tablename__ = "users"
 
-    username = Column(String, primary_key=True)
+    id = Column(Integer, primary_key=True) 
+    username = Column(String)
     role = Column(String)
-    password = Column(String)
+    secret = Column(String)
+    logged_in = Column(Boolean, default=False)
 
 
 class SaleModel(Base):

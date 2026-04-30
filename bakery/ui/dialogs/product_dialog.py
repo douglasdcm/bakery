@@ -50,7 +50,6 @@ class ProductDialog(QDialog):
                 price=self.price.value(),
                 minimum_stock=self.minimum_stock.value(),
                 weight=self.by_weight.isChecked(),
-                role="Gerente",
             )
 
             self.accept()

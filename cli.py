@@ -15,6 +15,7 @@ from bakery.backend.scenarios import (
     scenario_close_cash,
     scenario_create_customer,
     scenario_create_product,
+    scenario_create_user,
     scenario_open_cash,
     scenario_register_batch,
     scenario_sangria_withdraw_cash,
@@ -22,7 +23,7 @@ from bakery.backend.scenarios import (
     scenario_update_price,
     scenario_login_user,
 )
-from bakery.backend.transactions import LOGIN_SESSION
+
 
 # ==========================================================
 # CLICK CLI
@@ -36,14 +37,24 @@ def cli():
 
 @cli.command()
 @click.option("--username", required=True)
-@click.option("--password", required=True)
-def login(username, password):
+@click.option("--secret", required=True)
+def login(username, secret):
     try:
-        user = scenario_login_user(username, password)
-        LOGIN_SESSION.current_user = user
-        click.echo(f"Logado como {user.username} ({user.role})")
+        user = scenario_login_user(username, secret)
+        click.echo(f"Logado como {user.name} ({user.role})")
     except BusinessError as e:
         click.echo(str(e))
+
+@cli.command()
+@click.option("--name", required=True)
+@click.option("--secret", required=True)
+@click.option("--role", default="Atendente")
+def create_user(name, secret, role):
+    try:
+        scenario_create_user(name, secret, role)
+        click.echo(f"Usuário criado: {name}")
+    except BusinessError as error:
+        click.echo(str(error))
 
 
 @cli.command()
@@ -51,10 +62,9 @@ def login(username, password):
 @click.option("--price", type=float, required=True)
 @click.option("--minimum-stock", type=float, required=True)
 @click.option("--weight", is_flag=True)
-@click.option("--role", default="Gerente")
-def create_product(name, price, minimum_stock, weight, role):
+def create_product(name, price, minimum_stock, weight):
     try:
-        scenario_create_product(name, price, minimum_stock, weight, role)
+        scenario_create_product(name, price, minimum_stock, weight)
         click.echo(f"Produto criado: {name}")
     except BusinessError as error:
         click.echo(str(error))
@@ -63,11 +73,9 @@ def create_product(name, price, minimum_stock, weight, role):
 @cli.command()
 @click.option("--name", required=True)
 @click.option("--price", type=float, required=True)
-@click.option("--role", default="Gerente")
-def update_price(name, price, role):
+def update_price(name, price):
     try:
-        user = User("usuario", role)
-        scenario_update_price(name, price, user)
+        scenario_update_price(name, price)
         click.echo(f"Novo preço de {name}: {price:.2f}")
     except BusinessError as error:
         click.echo(str(error))

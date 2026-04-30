@@ -3,9 +3,14 @@
 # ==========================================================
 
 
+class DatabaseErrorItemNotFound(Exception):
+    pass
+
 class BusinessError(Exception):
     pass
 
+class UserAlreadyCreated(Exception):
+    pass
 
 class UserAlreadyLogged(Exception):
     pass

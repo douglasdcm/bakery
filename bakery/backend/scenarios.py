@@ -1,36 +1,35 @@
 from __future__ import annotations
 
 from guara.transaction import Application
-from guara import it
+from guara import LOGGER, it
 from datetime import datetime
 from bakery.backend import preconditons
 
 from bakery.backend import transactions
-from bakery.backend.entities import User
-import logging
 
 from bakery.backend.helpers import IsGreatherThanOrEqualTo
 
-LOGGER = logging.getLogger(__name__)
 
 app = Application()
 
 
 def scenario_login_user(username, secret):
+    LOGGER.info("Login user")
     return (
         app.given(preconditons.IsNotUserLoggedIn, username=username)
         .execute(transactions.AuthenticateUser, username=username, secret=secret)
+        .then(it.IsNotNone)
         .result
     )
 
 
 def scenario_open_cash(initial):
+    LOGGER.info("Opening cash register")
     (
         app.given(preconditons.IsUserLoggedIn)
         .and_(preconditons.IsNotOpenCashRegister)
         .when(
             transactions.OpenCashRegister,
-            user=transactions.LOGIN_SESSION.current_user,
             initial_value=initial,
         )
         .expects(it.IsNotNone)
@@ -51,10 +50,9 @@ def scenario_register_batch(product, quantity, expiration):
 
 
 def scenario_close_cash(role):
-    user = User("usuario", role)
     return (
         app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager, user=user)
+        .and_(preconditons.IsManager)
         .given(preconditons.IsOpenCashRegister)
         .execute(transactions.CloseCashRegister)
         .result
@@ -75,6 +73,7 @@ def scenario_sell(product, quantity, customer, discount, money, card, delivery):
         app.given(preconditons.IsUserLoggedIn)
         .and_(preconditons.IsOpenCashRegister)
         .and_(preconditons.AreValidValuesToSell, money=money, quantity=quantity)
+        .and_(preconditons.IsRegistredProduct, name=product)
         .and_(
             preconditons.IsEnoughMoneyToBuy,
             money=money,
@@ -107,6 +106,7 @@ def scenario_create_customer(name, phone):
 
 
 def scenario_add_stock(product, quantity):
+    LOGGER.info("Adding product to stock")
     return (
         app.given(preconditons.IsUserLoggedIn)
         .and_(preconditons.IsManager)
@@ -117,21 +117,22 @@ def scenario_add_stock(product, quantity):
     )
 
 
-def scenario_update_price(name, price, user):
+def scenario_update_price(name, price):
+    LOGGER.info("Updating price")
     (
         app.given(preconditons.IsUserLoggedIn)
         .and_(preconditons.IsManager)
-        .and_(preconditons.IsManager, user=user)
         .and_(preconditons.IsRegistredProduct, name=name)
-        .execute(transactions.UpdateProductPrice, name=name, price=price)
+        .when(transactions.UpdateProductPrice, name=name, price=price)
+        .then(it.IsNotNone)
     )
 
 
-def scenario_create_product(name, price, minimum_stock, weight, role):
-    user = User("usuario", role)
+def scenario_create_product(name, price, minimum_stock, weight):
+    LOGGER.info("Creating product")
     (
         app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager, user=user)
+        .and_(preconditons.IsManager)
         .and_(
             preconditons.AreValidValuesToRegistreProduct, price=price, minimum_stock=minimum_stock
         )
@@ -144,4 +145,19 @@ def scenario_create_product(name, price, minimum_stock, weight, role):
             sold_by_weight=weight,
         )
         .expects(it.IsTrue)
+    )
+
+def scenario_create_user(name, secret, role):
+    LOGGER.info("Creating user")
+    (
+        app
+        .given(preconditons.AreValidValuesToCreateUser, name=name, secret=secret, role=role)
+        .and_(preconditons.IsNotUserCreatedYet, username=name)
+        .when(
+            transactions.CreateUser,
+            name=name,
+            secret=secret,
+            role=role,
+        )
+        .expects(it.IsNotNone)
     )
