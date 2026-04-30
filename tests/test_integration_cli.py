@@ -446,12 +446,15 @@ class TestCustomers:
         assert "Cliente criado: João da Silva" in result.output
 
     def test_should_link_sale_to_customer(self, runner):
+
+        customer_name = "João da Silva"
+        product_name = "Pão"
         runner.invoke(
             cli,
             [
                 "create-customer",
                 "--name",
-                "João da Silva",
+                customer_name,
                 "--phone",
                 "31999999999",
             ],
@@ -459,11 +462,11 @@ class TestCustomers:
 
         runner.invoke(
             cli,
-            ["create-product", "--name", "Pão", "--price", "1.00", "--minimum-stock", "1"],
+            ["create-product", "--name", product_name, "--price", "1.00", "--minimum-stock", "1"],
         )
         runner.invoke(
             cli,
-            ["add-stock", "--product", "Pão", "--quantity", "10"],
+            ["add-stock", "--product", product_name, "--quantity", "10"],
         )
 
         runner.invoke(
@@ -471,17 +474,20 @@ class TestCustomers:
             [
                 "sell",
                 "--product",
-                "Pão",
+                product_name,
                 "--quantity",
                 "2",
                 "--customer",
-                "João da Silva",
+                customer_name,
                 "--money",
                 "100",
             ],
         )
 
         assert DB.list_sales()[0].customer_id == 1
+        customer = DB.get_customer_by_name(customer_name)
+        product = DB.get_product_by_name(product_name)
+        assert DB.get_rating(customer.id, product.id).rating == 1
 
 
 class TestCustomizationScenarios:

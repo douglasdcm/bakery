@@ -99,12 +99,13 @@ class RegisterSale(AbstractTransaction):
             product.stock -= quantity
             DB.update_product(product)
 
-        # for item in sale_items:
-        #     rating = DB.get_rating(customer_id, item.product_id)
-        #     if rating:
-        #         DB.update_rating(customer_id, item.product_id)
-        #         continue
-        #     DB.add_rating(customer_id, item.product_id)
+        if customer_id:
+            for item in sale_items:
+                rating = DB.get_rating(customer_id, item.product_id)
+                if rating:
+                    DB.update_rating(customer_id, item.product_id)
+                    continue
+                DB.add_rating(customer_id, item.product_id)
         return sale
 
 

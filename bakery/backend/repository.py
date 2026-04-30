@@ -204,7 +204,7 @@ class Repository:
     def _convert_to_rating(self, model: RatingModel):
         return Rating(
             customer_id=model.customer_id,
-            product_id=model.produc_id,
+            product_id=model.product_id,
             rating=model.rating,
         )
 

@@ -18,7 +18,7 @@ class RatingModel(Base):
     __tablename__ = "ratings"
 
     customer_id = Column(Integer, primary_key=True)
-    produc_id = Column(Integer, primary_key=True)
+    product_id = Column(Integer, primary_key=True)
     rating = Column(Float)
 
 class CustomerModel(Base):
