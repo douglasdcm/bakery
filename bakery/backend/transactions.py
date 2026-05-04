@@ -65,11 +65,11 @@ class RegisterCustomer(AbstractTransaction):
 
 
 class RegisterSale(AbstractTransaction):
-    def do(self, items, customer_name=None, discount=0, payments=None, delivery=None):
+    def do(self, items, customer_id=None, delivery=None):
         sale_items: List[SaleItem] = []
 
-        for product_name, quantity in items:
-            product = DB.get_product_by_name(product_name)
+        for product_id, quantity in items:
+            product = DB.get_product_by_id(product_id)
             sale_items.append(
                 SaleItem(
                     len(DB._list_sale_items()) + 1,
@@ -80,22 +80,19 @@ class RegisterSale(AbstractTransaction):
                 )
             )
 
-        customer_id = None
-        if customer_name:
-            customer_id = DB.get_customer_by_name(customer_name).id
+        if customer_id:
+            customer_id = DB.get_customer_by_id(customer_id).id
 
         sale = Sale(
             id=len(DB.list_sales()) + 1,
             items=sale_items,
             customer_id=customer_id,
-            discount_percent=discount,
-            payments=payments,
             delivery_address=delivery,
         )
 
         DB.add_sale(sale)
-        for product_name, quantity in items:
-            product = DB.get_product_by_name(product_name)
+        for product_id, quantity in items:
+            product = DB.get_product_by_id(product_id)
             product.stock -= quantity
             DB.update_product(product)
 
@@ -112,25 +109,29 @@ class RegisterSale(AbstractTransaction):
         pass
 
 
+class Pay(AbstractTransaction):
+    def do(self, money=None, card=None):
+        return True
+
+
 class RecommendProduct(AbstractTransaction):
-    def do(self, items, customer=None):
-        if customer:
-            top_n=2
-            _, model = dump.load('./surprise_model.dump')
-            scores = []
-            for product in DB.list_products():
-                pred = model.predict(customer, product.id)
+    def do(self, product_id, customer_id):
+        top_n=5
+        _, model = dump.load('./surprise_model.dump')
+        scores = []
+        for product in DB.list_products():
+            if product.id != product_id:
+                pred = model.predict(customer_id, product_id)
                 scores.append((product, pred.est))
 
-            scores.sort(key=lambda x: x[1], reverse=True)
-            return scores[:top_n][1][0].name
-
+        scores.sort(key=lambda x: x[1], reverse=True)
+        return scores[:top_n]
 
 class UpdateProductRating(AbstractTransaction):
-    def do(self, items, customer_name=None):
+    def do(self, items, customer_id=None):
         customer_id = None
-        if customer_name:
-            customer_id = DB.get_customer_by_name(customer_name).id
+        if customer_id:
+            customer_id = DB.get_customer_by_id(customer_id).id
         else:
             return True
 
@@ -141,8 +142,8 @@ class UpdateProductRating(AbstractTransaction):
 
         sale_items = []
 
-        for product_name in items:
-            product = DB.get_product_by_name(product_name)
+        for product_id in items:
+            product = DB.get_product_by_id(product_id)
             sale_items.append(
                 {
                     "product_id": product.id,

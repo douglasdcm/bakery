@@ -30,20 +30,25 @@ class IsNotUserCreatedYet(AbstractTransaction):
         raise UserAlreadyCreated
 
 class IsEnoughMoneyToBuy(AbstractTransaction):
-    def do(self, money, card, product_name, quantity, discount):
-        product = DB.get_product_by_name(product_name)
-        to_pay = product.price * quantity
-        to_pay_with_discount = to_pay - (to_pay * discount)
+    def do(self, money, card, sale_id, discount=0):
+        sale = DB.get_sale_by_id(sale_id)
+        for item in sale.items:
+            product = DB.get_product_by_id(item.id)
+            to_pay = product.price * item.quantity
+            to_pay_with_discount = to_pay - (to_pay * discount)
         assert (
             money + card >= to_pay_with_discount
         ), f"Quantia não é suficiente para pagar a compra de R$ {to_pay_with_discount}"
 
 
 class AreValidValuesToSell(AbstractTransaction):
-    def do(self, money=0, quantity=0):
-        assert money > 0, "Quantia tem que ser acima de R$ 0.00"
+    def do(self, quantity=0):
         assert quantity > 0, "Quantidade precisa ser acima de 0"
 
+
+class AreValidValuesToPay(AbstractTransaction):
+    def do(self, money=0, card=0):
+        assert money > 0 or card > 0, "Quantia tem que ser acima de R$ 0.00"
 
 class AreValidValuesToRegistreProduct(AbstractTransaction):
     def do(self, price=0, minimum_stock=0):
@@ -65,8 +70,12 @@ class IsRegistredProduct(AbstractTransaction):
     name: str
     """
 
-    def do(self, name):
-        DB.get_product_by_name(name)
+    def do(self, name=None, id_=None):
+        if name:
+            return DB.get_product_by_name(name)
+        if id_:
+            return DB.get_product_by_id(id_)
+
 
 
 class HasNotRegistredProduct(AbstractTransaction):
@@ -90,8 +99,11 @@ class HasProductInStock(AbstractTransaction):
 
 
 class IsProductInValidExpirationDate(AbstractTransaction):
-    def do(self, product_name):
-        product = DB.get_product_by_name(product_name)
+    def do(self, product_name=None, product_id=None):
+        if product_name:
+            product = DB.get_product_by_name(product_name)
+        if product_id:
+            product = DB.get_product_by_id(product_id)
         expired_batches = [
             batch
             for batch in DB.list_batches()

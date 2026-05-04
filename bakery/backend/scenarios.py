@@ -105,50 +105,72 @@ def scenario_list_sales():
         .result
     )
 
-def scenario_sell(product, quantity, customer, discount, money, card, delivery):
+def scenario_sell(product_id, quantity, customer_id, delivery):
     try:
-        sale = (
+        result = (
             app.given(preconditons.IsUserLoggedIn)
             .and_(preconditons.IsOpenCashRegister)
-            .and_(preconditons.AreValidValuesToSell, money=money, quantity=quantity)
-            .and_(preconditons.IsRegistredProduct, name=product)
-            .and_(
-                preconditons.IsEnoughMoneyToBuy,
-                money=money,
-                card=card,
-                product_name=product,
-                quantity=quantity,
-                discount=discount,
-            )
-            .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
-            .and_(preconditons.IsProductInValidExpirationDate, product_name=product)
+            .and_(preconditons.AreValidValuesToSell, quantity=quantity)
+            .and_(preconditons.IsRegistredProduct, id_=product_id)
+            # It is not necessary to check the stock given that the customer is in front of the 
+            # cashier with all the products in hand
+            # .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
+            .and_(preconditons.IsProductInValidExpirationDate, product_id=product_id)
             .when(
                 transactions.RegisterSale,
-                items=[(product, quantity)],
-                customer_name=customer,
-                discount=discount,
-                payments={"Dinheiro": money, "Cartão": card},
+                items=[(product_id, quantity)],
+                customer_id=customer_id,
                 delivery=delivery,
             )
             .expects(it.IsNotNone)
             .result
         )
-
-        if customer:
-            recommendation = (
-                app.when(transactions.UpdateProductRating, items=[product], customer_name=customer)
-                .when(transactions.RecommendProduct, items=[product], customer=customer)
-            ).result
-            if recommendation:
-                try:
-                    app.given(preconditons.HasProductInStock, product_name=recommendation, quantity=1)
-                    return sale, recommendation
-                except Exception as e:
-                    pass
-        return sale, None
+        if customer_id:
+            app.execute(transactions.UpdateProductRating, items=[product_id], customer_id=customer_id)
+        return result
     except Exception as e:
         LOGGER.error(str(e))
         app.undo()
+        raise
+
+def scenario_pay_sale(sale_id, money, card, delivery):
+    try:
+        result = (
+            app.given(preconditons.IsUserLoggedIn)
+            .and_(preconditons.IsOpenCashRegister)
+            .and_(preconditons.AreValidValuesToPay, money=money, card=card)
+            .and_(
+                preconditons.IsEnoughMoneyToBuy,
+                sale_id=sale_id,
+                money=money,
+                card=card,
+            )
+            .when(transactions.Pay, money=money, card=card)
+            .expects(it.IsNotNone)
+            .result
+        )
+        return result
+    except Exception as e:
+        LOGGER.error(str(e))
+        app.undo()
+        raise
+
+
+def scenario_recommend_products(customer_id, product_id):
+        if customer_id:
+            recommendations = (
+                app
+                .when(transactions.RecommendProduct, product_id=product_id, customer_id=customer_id)
+                .expects(it.IsNotNone)
+            ).result
+            if recommendations:
+                for recommendation in recommendations:
+                    name = recommendation[0].name
+                    try:
+                        app.given(preconditons.HasProductInStock, product_name=name, quantity=1)
+                        return name
+                    except Exception:
+                        pass
 
 def scenario_create_customer(name, phone):
     (

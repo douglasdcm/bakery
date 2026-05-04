@@ -74,12 +74,9 @@ class SalesPage(QWidget):
     def sell(self):
         try:
             sale = scenario_sell(
-                product=self.product.currentText(),
+                product_id=self.product.currentText(),
                 quantity=self.quantity.value(),
-                customer=None,
-                discount=self.discount.value(),
-                money=self.money.value(),
-                card=0,
+                customer_id=None,
                 delivery=None,
             )
 

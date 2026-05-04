@@ -161,6 +161,12 @@ class Repository:
             if model:
                 return self._convert_to_customer(model)
 
+    def get_customer_by_id(self, id_):
+        with session_scope() as session:
+            model = session.query(CustomerModel).filter_by(id=id_).first()
+            if model:
+                return self._convert_to_customer(model)
+
     def list_customers(self):
         with session_scope() as session:
             models = session.query(CustomerModel).all()
@@ -248,6 +254,12 @@ class Repository:
             customer_id=model.customer_id,
             delivery_address=model.delivery_address,
         )
+
+    def get_sale_by_id(self, id_):
+        with session_scope() as session:
+            sale = session.query(SaleModel).filter_by(id=id_).first()
+            items = session.query(SaleItemModel).filter_by(sale_id=sale.id).all()
+            return self._convert_to_sale(sale, items)
 
     def add_sale(self, sale: Sale):
         with session_scope() as session:

@@ -21,13 +21,14 @@ from bakery.backend.scenarios import (
     scenario_list_sales,
     scenario_list_users,
     scenario_open_cash,
+    scenario_recommend_products,
     scenario_register_batch,
     scenario_sangria_withdraw_cash,
     scenario_sell,
     scenario_update_price,
     scenario_login_user,
 )
-
+from guara import LOGGER
 
 # ==========================================================
 # CLICK CLI
@@ -105,32 +106,37 @@ def create_customer(name, phone):
 
 
 @cli.command()
-@click.option("--product", required=True)
+@click.option("--product-id", required=True)
 @click.option("--quantity", type=float, required=True)
-@click.option("--customer")
-@click.option("--discount", type=float, default=0)
-@click.option("--money", type=float, default=0)
-@click.option("--card", type=float, default=0)
+@click.option("--customer-id")
 @click.option("--delivery")
-def sell(product, quantity, customer, discount, money, card, delivery):
+def sell(product_id, quantity, customer_id, delivery):
     try:
-        sale, recommendation = scenario_sell(product, quantity, customer, discount, money, card, delivery)
-        total = sale.total
-        if recommendation:
-            answer = input(f"Gostaria de levar {recommendation}? (s)Sim (n)Não: ")
-            if answer.lower() == "s":
-                quantity = int(input(f"Qual a quantidade? "))
-                sale_rocommended, _ = scenario_sell(recommendation, quantity, customer, discount, money, card, delivery)
-                total = sale_rocommended.total + sale.total                
-
-        click.echo(f"Venda registrada. Total: R$ {total:.2f}")
-
-        if money > total:
-            click.echo(f"Troco: R$ {money - total:.2f}")
-
+        sale = scenario_sell(product_id, quantity, customer_id, delivery)
+        click.echo(f"Venda registrada. Total: R$ {sale.total:.2f}")
         if delivery:
             click.echo(f"Entrega para: {delivery}")
+    except BusinessError as error:
+        click.echo(str(error))
 
+@cli.command()
+@click.option("--sale-id",  type=int, required=True)
+@click.option("--money", type=int)
+@click.option("--card", type=int)
+def pay(sale_id, money, card):
+    sale = DB.get_sale_by_id(sale_id)
+    if money > sale.total:
+        click.echo(f"Troco: R$ {money - sale.total:.2f}")
+
+
+
+@cli.command()
+@click.option("--product-id", type=int, required=True)
+@click.option("--customer-id", type=int, required=True)
+def recommend(product_id, customer_id):
+    try:
+        recommendation = scenario_recommend_products(customer_id,product_id)
+        LOGGER.info(f"Gostaria de levar {recommendation}?")
     except BusinessError as error:
         click.echo(str(error))
 
