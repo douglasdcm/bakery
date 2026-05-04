@@ -1,16 +1,16 @@
 from __future__ import annotations
 
+from datetime import datetime
 from guara.transaction import Application
 from guara import LOGGER, it
-from datetime import datetime
+from types import SimpleNamespace
 from bakery.backend import preconditons
 
 from bakery.backend import transactions
 
 from bakery.backend.helpers import IsGreatherThanOrEqualTo
 
-
-app = Application()
+app = Application(driver=SimpleNamespace())
 
 
 def scenario_login_user(username, secret):
@@ -67,35 +67,79 @@ def scenario_sangria_withdraw_cash(amount):
         .expects(it.IsEqualTo, amount)
     )
 
-
-def scenario_sell(product, quantity, customer, discount, money, card, delivery):
+def scenario_list_products():
     return (
         app.given(preconditons.IsUserLoggedIn)
         .and_(preconditons.IsOpenCashRegister)
-        .and_(preconditons.AreValidValuesToSell, money=money, quantity=quantity)
-        .and_(preconditons.IsRegistredProduct, name=product)
-        .and_(
-            preconditons.IsEnoughMoneyToBuy,
-            money=money,
-            card=card,
-            product_name=product,
-            quantity=quantity,
-            discount=discount,
-        )
-        .and_(preconditons.HasStock, product_name=product, quantity=quantity)
-        .and_(preconditons.IsProductInValidExpirationDate, product_name=product)
-        .when(
-            transactions.RegisterSale,
-            items=[(product, quantity)],
-            customer_name=customer,
-            discount=discount,
-            payments={"Dinheiro": money, "Cartão": card},
-            delivery=delivery,
-        )
+        .when(transactions.ListProducts)
         .expects(it.IsNotNone)
         .result
     )
 
+def scenario_list_users():
+    return (
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager)
+        .when(transactions.ListUsers)
+        .expects(it.IsNotNone)
+        .result
+    )
+
+
+def scenario_list_customers():
+    return (
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager)
+        .when(transactions.ListCustomers)
+        .expects(it.IsNotNone)
+        .result
+    )
+
+
+def scenario_sell(product, quantity, customer, discount, money, card, delivery):
+    try:
+        sale = (
+            app.given(preconditons.IsUserLoggedIn)
+            .and_(preconditons.IsOpenCashRegister)
+            .and_(preconditons.AreValidValuesToSell, money=money, quantity=quantity)
+            .and_(preconditons.IsRegistredProduct, name=product)
+            .and_(
+                preconditons.IsEnoughMoneyToBuy,
+                money=money,
+                card=card,
+                product_name=product,
+                quantity=quantity,
+                discount=discount,
+            )
+            .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
+            .and_(preconditons.IsProductInValidExpirationDate, product_name=product)
+            .when(
+                transactions.RegisterSale,
+                items=[(product, quantity)],
+                customer_name=customer,
+                discount=discount,
+                payments={"Dinheiro": money, "Cartão": card},
+                delivery=delivery,
+            )
+            .expects(it.IsNotNone)
+            .result
+        )
+
+        if customer:
+            recommendation = (
+                app.when(transactions.UpdateProductRating, items=[product], customer_name=customer)
+                .when(transactions.RecommendProduct, items=[product], customer=customer)
+            ).result
+            if recommendation:
+                try:
+                    app.given(preconditons.HasProductInStock, product_name=recommendation, quantity=1)
+                    return sale, recommendation
+                except Exception as e:
+                    pass
+        return sale, None
+    except Exception as e:
+        LOGGER.error(str(e))
+        app.undo()
 
 def scenario_create_customer(name, phone):
     (

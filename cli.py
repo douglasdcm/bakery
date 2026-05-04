@@ -16,6 +16,9 @@ from bakery.backend.scenarios import (
     scenario_create_customer,
     scenario_create_product,
     scenario_create_user,
+    scenario_list_customers,
+    scenario_list_products,
+    scenario_list_users,
     scenario_open_cash,
     scenario_register_batch,
     scenario_sangria_withdraw_cash,
@@ -110,12 +113,19 @@ def create_customer(name, phone):
 @click.option("--delivery")
 def sell(product, quantity, customer, discount, money, card, delivery):
     try:
-        sale = scenario_sell(product, quantity, customer, discount, money, card, delivery)
+        sale, recommendation = scenario_sell(product, quantity, customer, discount, money, card, delivery)
+        total = sale.total
+        if recommendation:
+            answer = input(f"Gostaria de levar {recommendation}? (s)Sim (n)Não: ")
+            if answer.lower() == "s":
+                quantity = int(input(f"Qual a quantidade? "))
+                sale_rocommended, _ = scenario_sell(recommendation, quantity, customer, discount, money, card, delivery)
+                total = sale_rocommended.total + sale.total                
 
-        click.echo(f"Venda registrada. Total: R$ {sale.total:.2f}")
+        click.echo(f"Venda registrada. Total: R$ {total:.2f}")
 
-        if money > sale.total:
-            click.echo(f"Troco: R$ {money - sale.total:.2f}")
+        if money > total:
+            click.echo(f"Troco: R$ {money - total:.2f}")
 
         if delivery:
             click.echo(f"Entrega para: {delivery}")
@@ -173,6 +183,29 @@ def register_batch(product, quantity, expiration):
     scenario_register_batch(product, quantity, expiration)
     click.echo(f"Lote registrado para {product} com validade {expiration}")
 
+
+# LISTS
+
+@cli.command()
+def list_products():
+    products = scenario_list_products()
+    click.echo("Produto")
+    for product in products:
+        click.echo(f"{product}")
+
+@cli.command()
+def list_users():
+    users = scenario_list_users()
+    click.echo("Nome | Função")
+    for user in users:
+        click.echo(f"{user}")
+
+@cli.command()
+def list_customers():
+    customers = scenario_list_customers()
+    click.echo("Nome | CPF")
+    for customer in customers:
+        click.echo(f"{customer}")
 
 if __name__ == "__main__":
     cli()

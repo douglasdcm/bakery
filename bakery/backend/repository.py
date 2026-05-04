@@ -151,20 +151,20 @@ class Repository:
 
     def add_customer(self, name, phone):
         with session_scope() as session:
-            model = CustomerModel(name=name, phone=phone)
+            model = CustomerModel(name=name.lower(), phone=phone)
             session.add(model)
             return self._convert_to_customer(model)
 
     def get_customer_by_name(self, name):
         with session_scope() as session:
-            model = session.query(CustomerModel).filter_by(name=name).first()
+            model = session.query(CustomerModel).filter_by(name=name.lower()).first()
             if model:
                 return self._convert_to_customer(model)
 
     def list_customers(self):
         with session_scope() as session:
             models = session.query(CustomerModel).all()
-            return [self._convert_to_customer(model, []) for model in models]
+            return [self._convert_to_customer(model) for model in models]
 
     # =========================
     # SALE ITEMS
@@ -224,6 +224,11 @@ class Repository:
             if model:
                 return self._convert_to_rating(model)
 
+    def list_ratings(self):
+        with session_scope() as session:
+            models = session.query(RatingModel).all()
+            return [self._convert_to_rating(model) for model in models]
+
     def update_rating(self, customer_id, product_id):
         with session_scope() as session:
             rating = DB.get_rating(customer_id, product_id)
@@ -255,6 +260,9 @@ class Repository:
             for item in sale.items:
                 self._add_sale_item(sale, item)
             return self._convert_to_sale(model, sale.items)
+
+    def remove_sale(self, sale: Sale):
+        pass
 
     def list_sales(self) -> List[Sale]:
         with session_scope() as session:

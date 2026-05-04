@@ -71,6 +71,8 @@ class Rating:
     product_id: int
     rating: float
 
+    def get_tuple(self):
+        return (self.customer_id, self.product_id, self.rating)
 
 @dataclass
 class CashRegister:
@@ -96,3 +98,6 @@ class User:
     role: str
     secret: str = None
     logged_in: bool = False
+
+    def __repr__(self):
+        return f"{self.name} | {self.role}"

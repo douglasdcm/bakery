@@ -1,6 +1,6 @@
-import logging
+from surprise import dump
 from typing import List
-from guara.abstract_transaction import LOGGER, AbstractTransaction
+from guara.abstract_transaction import AbstractTransaction
 from bakery.backend.entities import Product, Sale, User, SaleItem
 from bakery.backend.exceptions import BusinessError
 from bakery.backend.repository import DB
@@ -108,6 +108,57 @@ class RegisterSale(AbstractTransaction):
                 DB.add_rating(customer_id, item.product_id)
         return sale
 
+    def undo(self):
+        pass
+
+
+class RecommendProduct(AbstractTransaction):
+    def do(self, items, customer=None):
+        if customer:
+            top_n=2
+            _, model = dump.load('./surprise_model.dump')
+            scores = []
+            for product in DB.list_products():
+                pred = model.predict(customer, product.id)
+                scores.append((product, pred.est))
+
+            scores.sort(key=lambda x: x[1], reverse=True)
+            return scores[:top_n][1][0].name
+
+
+class UpdateProductRating(AbstractTransaction):
+    def do(self, items, customer_name=None):
+        customer_id = None
+        if customer_name:
+            customer_id = DB.get_customer_by_name(customer_name).id
+        else:
+            return True
+
+        item = {
+            "product_id": None,
+            "customer_id": None,
+        }
+
+        sale_items = []
+
+        for product_name in items:
+            product = DB.get_product_by_name(product_name)
+            sale_items.append(
+                {
+                    "product_id": product.id,
+                    "customer_id": customer_id,
+                }
+            )
+
+        for item in sale_items:
+            customer_id = item["customer_id"]
+            product_id = item["product_id"]
+            rating = DB.get_rating(customer_id, product_id)
+            if rating:
+                DB.update_rating(customer_id, product_id)
+                continue
+            DB.add_rating(customer_id, product_id)
+        return True
 
 class OpenCashRegister(AbstractTransaction):
     def do(self, initial_value):
@@ -142,7 +193,19 @@ class AuthenticateUser(AbstractTransaction):
         user = DB.update_user_by_name(user)
         return user
 
+class ListProducts(AbstractTransaction):
+    def do(self):
+        return DB.list_products()
 
+class ListUsers(AbstractTransaction):
+    def do(self):
+        return DB.list_users()
+
+class ListCustomers(AbstractTransaction):
+    def do(self):
+        return DB.list_customers()
+
+# Other
 class UserSession:
     current_user: User | None = None
     def __init__(self):
@@ -151,5 +214,4 @@ class UserSession:
             user = DB.get_user_by_name(username)
             if user and user.logged_in:
                 UserSession.current_user = user
-
 

@@ -68,18 +68,6 @@ class IsRegistredProduct(AbstractTransaction):
     def do(self, name):
         DB.get_product_by_name(name)
 
-class HasProductInStock(AbstractTransaction):
-    """
-    name: str
-    """
-
-    def do(self, name, quantity=1):
-        for product in DB.list_products():
-            if product.name.lower() == name.lower():
-                if product.stock >= quantity:
-                    return
-        raise InsufficientStock("Estoque insuficiente")
-
 
 class HasNotRegistredProduct(AbstractTransaction):
     def do(self, name):
@@ -94,11 +82,11 @@ class HasNotCustomer(AbstractTransaction):
             raise DuplicateProduct("Cliente já cadastrado")
 
 
-class HasStock(AbstractTransaction):
+class HasProductInStock(AbstractTransaction):
     def do(self, product_name, quantity):
         product = DB.get_product_by_name(product_name)
         if product.stock < quantity:
-            raise InsufficientStock("Estoque insuficiente")
+            raise InsufficientStock(f"Estoque insuficiente: {product.stock}")
 
 
 class IsProductInValidExpirationDate(AbstractTransaction):
