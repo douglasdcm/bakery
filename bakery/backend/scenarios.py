@@ -96,6 +96,15 @@ def scenario_list_customers():
     )
 
 
+def scenario_list_sales():
+    return (
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager)
+        .when(transactions.ListSales)
+        .expects(it.IsNotNone)
+        .result
+    )
+
 def scenario_sell(product, quantity, customer, discount, money, card, delivery):
     try:
         sale = (

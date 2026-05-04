@@ -18,6 +18,7 @@ from bakery.backend.scenarios import (
     scenario_create_user,
     scenario_list_customers,
     scenario_list_products,
+    scenario_list_sales,
     scenario_list_users,
     scenario_open_cash,
     scenario_register_batch,
@@ -206,6 +207,13 @@ def list_customers():
     click.echo("Nome | CPF")
     for customer in customers:
         click.echo(f"{customer}")
+
+@cli.command()
+def list_sales():
+    sales = scenario_list_sales()
+    click.echo("Vendas")
+    for sale in sales:
+        click.echo(f"{sale}")
 
 if __name__ == "__main__":
     cli()

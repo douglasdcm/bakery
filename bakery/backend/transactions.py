@@ -205,6 +205,12 @@ class ListCustomers(AbstractTransaction):
     def do(self):
         return DB.list_customers()
 
+
+class ListSales(AbstractTransaction):
+    def do(self):
+        return DB.list_sales()
+
+
 # Other
 class UserSession:
     current_user: User | None = None
