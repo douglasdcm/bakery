@@ -1,18 +1,18 @@
 from PySide6.QtWidgets import (
-    QMainWindow,
-    QWidget,
     QHBoxLayout,
-    QVBoxLayout,
-    QPushButton,
     QLabel,
+    QMainWindow,
+    QPushButton,
     QStackedWidget,
+    QVBoxLayout,
+    QWidget,
 )
 
+from bakery.ui.pages.cash_page import CashPage
 from bakery.ui.pages.dashboard_page import DashboardPage
 from bakery.ui.pages.products_page import ProductsPage
 from bakery.ui.pages.sales_page import SalesPage
 from bakery.ui.pages.stock_page import StockPage
-from bakery.ui.pages.cash_page import CashPage
 
 
 class MainWindow(QMainWindow):

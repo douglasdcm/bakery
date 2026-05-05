@@ -1,19 +1,20 @@
-from guara.abstract_transaction import AbstractTransaction
 from datetime import date
 
-from bakery.backend.repository import DB
+from guara.abstract_transaction import AbstractTransaction
+
 from bakery.backend.exceptions import (
     BusinessError,
     CashAlreadyClosed,
+    CashAlreadyOpen,
     DatabaseErrorItemNotFound,
     DuplicateProduct,
     InsufficientStock,
     PermissionDenied,
     ProductExpired,
-    CashAlreadyOpen,
     UserAlreadyCreated,
     UserAlreadyLogged,
 )
+from bakery.backend.repository import DB
 from bakery.backend.transactions import UserSession
 
 # ==========================================================

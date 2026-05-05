@@ -1,7 +1,7 @@
-from PySide6.QtWidgets import QWidget, QVBoxLayout, QLabel
+from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
+from bakery.backend.helpers import expiring_batches, low_stock_products
 from bakery.backend.repository import DB
-from bakery.backend.helpers import low_stock_products, expiring_batches
 from bakery.backend.utils import get_total_sales
 
 

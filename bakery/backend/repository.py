@@ -1,32 +1,30 @@
+from contextlib import contextmanager
 from typing import List
 
 from bakery.backend.database import SessionLocal
 from bakery.backend.entities import (
     Batch,
     CashRegister,
-    Rating,
-    Withdrawals,
     Customer,
     Product,
+    Rating,
     Sale,
     SaleItem,
     User,
+    Withdrawals,
 )
 from bakery.backend.exceptions import DatabaseErrorItemNotFound
 from bakery.backend.models import (
     BatchModel,
+    CashRegisterModel,
+    CustomerModel,
+    ProductModel,
     RatingModel,
     SaleItemModel,
-    WithdrawalsModel,
-    ProductModel,
-    CustomerModel,
-    UserModel,
     SaleModel,
-    CashRegisterModel,
+    UserModel,
+    WithdrawalsModel,
 )
-
-
-from contextlib import contextmanager
 
 
 @contextmanager

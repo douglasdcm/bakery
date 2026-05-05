@@ -1,7 +1,9 @@
-from surprise import dump
 from typing import List
+
 from guara.abstract_transaction import AbstractTransaction
-from bakery.backend.entities import Product, Sale, User, SaleItem
+from surprise import dump
+
+from bakery.backend.entities import Product, Sale, SaleItem, User
 from bakery.backend.exceptions import BusinessError
 from bakery.backend.repository import DB
 from bakery.backend.utils import get_total_sales

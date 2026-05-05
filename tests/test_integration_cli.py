@@ -1,14 +1,15 @@
-import pytest
-from click.testing import CliRunner
 from datetime import date, timedelta
 
+import pytest
+from click.testing import CliRunner
+
+from bakery.backend.database import engine
+from bakery.backend.entities import Product
+from bakery.backend.helpers import low_stock_products
+from bakery.backend.models import Base
+from bakery.backend.repository import DB
 from bakery.backend.utils import get_total_sales
 from cli import cli
-from bakery.backend.helpers import low_stock_products
-from bakery.backend.repository import DB
-from bakery.backend.entities import Product
-from bakery.backend.database import engine
-from bakery.backend.models import Base
 
 
 @pytest.fixture(scope="function", autouse=True)

@@ -1,13 +1,13 @@
 from PySide6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QLabel,
     QComboBox,
     QDoubleSpinBox,
-    QPushButton,
+    QHBoxLayout,
+    QLabel,
     QListWidget,
     QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
 
 from bakery.backend.repository import DB

@@ -1,4 +1,5 @@
 from PySide6.QtWidgets import QApplication
+
 from bakery.ui.main_window import MainWindow
 
 if __name__ == "__main__":

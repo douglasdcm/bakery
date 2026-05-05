@@ -1,11 +1,4 @@
-from PySide6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QLabel,
-    QPushButton,
-    QInputDialog,
-    QMessageBox,
-)
+from PySide6.QtWidgets import QInputDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
 from bakery.backend.repository import DB
 from bakery.backend.scenarios import (

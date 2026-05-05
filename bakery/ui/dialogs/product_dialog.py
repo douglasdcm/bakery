@@ -1,12 +1,12 @@
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDialog,
-    QVBoxLayout,
+    QDoubleSpinBox,
     QLabel,
     QLineEdit,
-    QDoubleSpinBox,
-    QCheckBox,
-    QPushButton,
     QMessageBox,
+    QPushButton,
+    QVBoxLayout,
 )
 
 from bakery.backend.scenarios import scenario_create_product

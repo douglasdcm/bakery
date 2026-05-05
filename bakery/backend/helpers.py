@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
-from bakery.backend.repository import DB
+
 from guara.transaction import IAssertion
+
+from bakery.backend.repository import DB
 
 # ==========================================================
 # ASSERTIONS

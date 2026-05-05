@@ -1,15 +1,15 @@
 from PySide6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
     QHBoxLayout,
-    QPushButton,
     QLineEdit,
     QListWidget,
     QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
 
-from bakery.ui.dialogs.product_dialog import ProductDialog
 from bakery.backend.repository import DB
+from bakery.ui.dialogs.product_dialog import ProductDialog
 
 
 class ProductsPage(QWidget):

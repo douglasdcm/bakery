@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Date
+from sqlalchemy import Boolean, Column, Date, Float, ForeignKey, Integer, String
+
 from bakery.backend.database import Base
 
 

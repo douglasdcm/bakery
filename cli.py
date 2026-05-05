@@ -1,14 +1,11 @@
 from __future__ import annotations
 
 import click
+from guara import LOGGER
+
+from bakery.backend.exceptions import BusinessError
+from bakery.backend.helpers import expiring_batches, low_stock_products
 from bakery.backend.repository import DB
-from bakery.backend.exceptions import (
-    BusinessError,
-)
-from bakery.backend.helpers import (
-    low_stock_products,
-    expiring_batches,
-)
 from bakery.backend.scenarios import (
     scenario_add_stock,
     scenario_close_cash,
@@ -19,15 +16,14 @@ from bakery.backend.scenarios import (
     scenario_list_products,
     scenario_list_sales,
     scenario_list_users,
+    scenario_login_user,
     scenario_open_cash,
     scenario_recommend_products,
     scenario_register_batch,
     scenario_sangria_withdraw_cash,
     scenario_sell,
     scenario_update_price,
-    scenario_login_user,
 )
-from guara import LOGGER
 
 # ==========================================================
 # CLICK CLI

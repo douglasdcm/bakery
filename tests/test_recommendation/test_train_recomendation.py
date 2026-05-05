@@ -1,10 +1,10 @@
 import os
+
 import pandas as pd
 import pytest
-from surprise import Dataset, Reader
+from surprise import Dataset, KNNBasic, Reader, dump
+
 from bakery.backend.database import engine
-from surprise import KNNBasic
-from surprise import dump
 
 
 def train():
