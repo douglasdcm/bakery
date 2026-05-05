@@ -74,6 +74,7 @@ class Rating:
     def get_tuple(self):
         return (self.customer_id, self.product_id, self.rating)
 
+
 @dataclass
 class CashRegister:
     id: int

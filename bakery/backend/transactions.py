@@ -22,6 +22,7 @@ class CreateUser(AbstractTransaction):
         DB.add_user(user)
         return DB.get_user_by_name(name)
 
+
 class CreateProduct(AbstractTransaction):
     def do(self, name, price, minimum_stock, sold_by_weight=False):
         product = Product(
@@ -116,8 +117,8 @@ class Pay(AbstractTransaction):
 
 class RecommendProduct(AbstractTransaction):
     def do(self, product_id, customer_id):
-        top_n=5
-        _, model = dump.load('./surprise_model.dump')
+        top_n = 5
+        _, model = dump.load("./surprise_model.dump")
         scores = []
         for product in DB.list_products():
             if product.id != product_id:
@@ -126,6 +127,7 @@ class RecommendProduct(AbstractTransaction):
 
         scores.sort(key=lambda x: x[1], reverse=True)
         return scores[:top_n]
+
 
 class UpdateProductRating(AbstractTransaction):
     def do(self, items, customer_id=None):
@@ -161,6 +163,7 @@ class UpdateProductRating(AbstractTransaction):
             DB.add_rating(customer_id, product_id)
         return True
 
+
 class OpenCashRegister(AbstractTransaction):
     def do(self, initial_value):
         return DB.open_cash_register(initial_value)
@@ -194,13 +197,16 @@ class AuthenticateUser(AbstractTransaction):
         user = DB.update_user_by_name(user)
         return user
 
+
 class ListProducts(AbstractTransaction):
     def do(self):
         return DB.list_products()
 
+
 class ListUsers(AbstractTransaction):
     def do(self):
         return DB.list_users()
+
 
 class ListCustomers(AbstractTransaction):
     def do(self):
@@ -215,10 +221,10 @@ class ListSales(AbstractTransaction):
 # Other
 class UserSession:
     current_user: User | None = None
+
     def __init__(self):
         with open("session", "r") as f:
             username = f.read()
             user = DB.get_user_by_name(username)
             if user and user.logged_in:
                 UserSession.current_user = user
-

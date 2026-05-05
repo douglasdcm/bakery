@@ -67,6 +67,7 @@ def scenario_sangria_withdraw_cash(amount):
         .expects(it.IsEqualTo, amount)
     )
 
+
 def scenario_list_products():
     return (
         app.given(preconditons.IsUserLoggedIn)
@@ -75,6 +76,7 @@ def scenario_list_products():
         .expects(it.IsNotNone)
         .result
     )
+
 
 def scenario_list_users():
     return (
@@ -105,6 +107,7 @@ def scenario_list_sales():
         .result
     )
 
+
 def scenario_sell(product_id, quantity, customer_id, delivery):
     try:
         result = (
@@ -112,7 +115,7 @@ def scenario_sell(product_id, quantity, customer_id, delivery):
             .and_(preconditons.IsOpenCashRegister)
             .and_(preconditons.AreValidValuesToSell, quantity=quantity)
             .and_(preconditons.IsRegistredProduct, id_=product_id)
-            # It is not necessary to check the stock given that the customer is in front of the 
+            # It is not necessary to check the stock given that the customer is in front of the
             # cashier with all the products in hand
             # .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
             .and_(preconditons.IsProductInValidExpirationDate, product_id=product_id)
@@ -126,12 +129,15 @@ def scenario_sell(product_id, quantity, customer_id, delivery):
             .result
         )
         if customer_id:
-            app.execute(transactions.UpdateProductRating, items=[product_id], customer_id=customer_id)
+            app.execute(
+                transactions.UpdateProductRating, items=[product_id], customer_id=customer_id
+            )
         return result
     except Exception as e:
         LOGGER.error(str(e))
         app.undo()
         raise
+
 
 def scenario_pay_sale(sale_id, money, card, delivery):
     try:
@@ -157,20 +163,21 @@ def scenario_pay_sale(sale_id, money, card, delivery):
 
 
 def scenario_recommend_products(customer_id, product_id):
-        if customer_id:
-            recommendations = (
-                app
-                .when(transactions.RecommendProduct, product_id=product_id, customer_id=customer_id)
-                .expects(it.IsNotNone)
-            ).result
-            if recommendations:
-                for recommendation in recommendations:
-                    name = recommendation[0].name
-                    try:
-                        app.given(preconditons.HasProductInStock, product_name=name, quantity=1)
-                        return name
-                    except Exception:
-                        pass
+    if customer_id:
+        recommendations = (
+            app.when(
+                transactions.RecommendProduct, product_id=product_id, customer_id=customer_id
+            ).expects(it.IsNotNone)
+        ).result
+        if recommendations:
+            for recommendation in recommendations:
+                name = recommendation[0].name
+                try:
+                    app.given(preconditons.HasProductInStock, product_name=name, quantity=1)
+                    return name
+                except Exception:
+                    pass
+
 
 def scenario_create_customer(name, phone):
     (
@@ -222,11 +229,11 @@ def scenario_create_product(name, price, minimum_stock, weight):
         .expects(it.IsTrue)
     )
 
+
 def scenario_create_user(name, secret, role):
     LOGGER.info("Creating user")
     (
-        app
-        .given(preconditons.AreValidValuesToCreateUser, name=name, secret=secret, role=role)
+        app.given(preconditons.AreValidValuesToCreateUser, name=name, secret=secret, role=role)
         .and_(preconditons.IsNotUserCreatedYet, username=name)
         .when(
             transactions.CreateUser,

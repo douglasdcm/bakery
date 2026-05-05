@@ -29,6 +29,7 @@ class IsNotUserCreatedYet(AbstractTransaction):
             return
         raise UserAlreadyCreated
 
+
 class IsEnoughMoneyToBuy(AbstractTransaction):
     def do(self, money, card, sale_id, discount=0):
         sale = DB.get_sale_by_id(sale_id)
@@ -50,6 +51,7 @@ class AreValidValuesToPay(AbstractTransaction):
     def do(self, money=0, card=0):
         assert money > 0 or card > 0, "Quantia tem que ser acima de R$ 0.00"
 
+
 class AreValidValuesToRegistreProduct(AbstractTransaction):
     def do(self, price=0, minimum_stock=0):
         assert price > 0, "Preço tem que ser acima de R$ 0.00"
@@ -61,10 +63,19 @@ class AreValidValuesToCreateUser(AbstractTransaction):
         MAX_NAME_CHAR = 25
         MIN_SECRET_CHAR = 5
         assert name.strip() not in [None, ""], "Nome do usuário não pode ser vazio"
-        assert len(name) <= MAX_NAME_CHAR, f"Nome do usuário não pode ter mais do que {MAX_NAME_CHAR} caracteres"
+        assert (
+            len(name) <= MAX_NAME_CHAR
+        ), f"Nome do usuário não pode ter mais do que {MAX_NAME_CHAR} caracteres"
         assert secret not in [None, ""], "Senha do usuário não pode ser vazia"
-        assert len(secret) >= MIN_SECRET_CHAR, f"Senha do usuário precisa ter {MIN_SECRET_CHAR} caracteres no mínimo"
-        assert role.lower() in ["atendente", "gerente"], "Função do usuário precisa ser Atendente ou Gerente"
+        assert (
+            len(secret) >= MIN_SECRET_CHAR
+        ), f"Senha do usuário precisa ter {MIN_SECRET_CHAR} caracteres no mínimo"
+        assert role.lower() in [
+            "atendente",
+            "gerente",
+        ], "Função do usuário precisa ser Atendente ou Gerente"
+
+
 class IsRegistredProduct(AbstractTransaction):
     """
     name: str
@@ -75,7 +86,6 @@ class IsRegistredProduct(AbstractTransaction):
             return DB.get_product_by_name(name)
         if id_:
             return DB.get_product_by_id(id_)
-
 
 
 class HasNotRegistredProduct(AbstractTransaction):

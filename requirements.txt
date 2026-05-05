@@ -3,4 +3,5 @@ guara
 PySide6
 sqlalchemy
 scikit-surprise
-numpy
+numpy<2
+pandas

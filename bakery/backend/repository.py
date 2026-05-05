@@ -85,7 +85,7 @@ class Repository:
         with session_scope() as session:
             model = session.query(ProductModel).filter_by(name=name).first()
             if not model:
-                raise DatabaseErrorItemNotFound("Produto não encontrado") 
+                raise DatabaseErrorItemNotFound("Produto não encontrado")
             return self._convert_to_product(model)
 
     def get_product_by_id(self, id_):
@@ -107,7 +107,7 @@ class Repository:
             name=model.username,
             role=model.role,
             secret=model.secret,
-            logged_in=model.logged_in
+            logged_in=model.logged_in,
         )
 
     def list_users(self):
@@ -122,24 +122,16 @@ class Repository:
                 raise DatabaseErrorItemNotFound(f"Usuário '{username}' não encontrado")
             return self._convert_to_user(model)
 
-
     def update_user_by_name(self, user: User):
         with session_scope() as session:
-            model = session.query(UserModel).filter_by(
-                username=user.name, role=user.role).first()
+            model = session.query(UserModel).filter_by(username=user.name, role=user.role).first()
             model.logged_in = user.logged_in
             session.flush()
             return self._convert_to_user(model)
 
-
     def add_user(self, user: User):
         with session_scope() as session:
-            user = UserModel(
-                id=user.id,
-                username=user.name,
-                role=user.role,
-                secret=user.secret
-            )
+            user = UserModel(id=user.id, username=user.name, role=user.role, secret=user.secret)
             session.add(user)
 
     # =========================
@@ -226,7 +218,11 @@ class Repository:
 
     def get_rating(self, customer_id, product_id):
         with session_scope() as session:
-            model = session.query(RatingModel).filter_by(customer_id=customer_id, product_id=product_id).first()
+            model = (
+                session.query(RatingModel)
+                .filter_by(customer_id=customer_id, product_id=product_id)
+                .first()
+            )
             if model:
                 return self._convert_to_rating(model)
 

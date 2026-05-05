@@ -37,6 +37,7 @@ def open_cash_register(runner, db):
         ],
     )
 
+
 @pytest.fixture(
     scope="function",
     autouse=True,
@@ -57,14 +58,9 @@ def create_user_manager_an_login(runner, db):
 
     runner.invoke(
         cli,
-        [
-            "login",
-            "--username",
-            "foo",
-            "--secret",
-            "foo123"
-        ],
+        ["login", "--username", "foo", "--secret", "foo123"],
     )
+
 
 def create_user_chashier_an_login(runner):
     runner.invoke(
@@ -82,14 +78,9 @@ def create_user_chashier_an_login(runner):
 
     runner.invoke(
         cli,
-        [
-            "login",
-            "--username",
-            "bla",
-            "--secret",
-            "bla123"
-        ],
+        ["login", "--username", "bla", "--secret", "bla123"],
     )
+
 
 # ============
 # COMMANDS
@@ -101,8 +92,9 @@ def sell_command(runner, product_id, quantity, customer_id=None):
     if customer_id:
         cmd.extend(["--customer-id", customer_id])
     result = runner.invoke(cli, cmd)
-    
+
     return result
+
 
 class TestProductRegistration:
 
@@ -577,7 +569,7 @@ class TestMissingScenarios:
             cli,
             ["add-stock", "--product", "Pão", "--quantity", "10"],
         )
-        
+
         sell_command(runner, 1, 2, 1)
 
         customer_sales = [sale for sale in DB.list_sales() if sale.customer_id == 1]
@@ -598,7 +590,7 @@ class TestMissingScenarios:
                 "100",
             ],
         )
-        
+
         sell_command(runner, 1, 10)
 
         suggestions = low_stock_products()
@@ -701,13 +693,7 @@ class TestPermissions:
         create_user_chashier_an_login(runner)
         result = runner.invoke(
             cli,
-            [
-                "update-price",
-                "--name",
-                "Bolo",
-                "--price",
-                "20.00"
-            ],
+            ["update-price", "--name", "Bolo", "--price", "20.00"],
         )
 
         assert "Acesso negado" in result.output
@@ -720,13 +706,7 @@ class TestPermissions:
 
         result = runner.invoke(
             cli,
-            [
-                "update-price",
-                "--name",
-                "Bolo",
-                "--price",
-                "20.00"
-            ],
+            ["update-price", "--name", "Bolo", "--price", "20.00"],
         )
 
         assert "Novo preço de Bolo: 20.00" in result.output
@@ -820,13 +800,7 @@ class TestPermissionEdgeCases:
     def test_should_block_price_update_for_non_existing_product(self, runner: CliRunner):
         result = runner.invoke(
             cli,
-            [
-                "update-price",
-                "--name",
-                "Inexistente",
-                "--price",
-                "50"
-            ],
+            ["update-price", "--name", "Inexistente", "--price", "50"],
         )
 
         assert "Produto não encontrado" in result.exception.args
@@ -898,5 +872,3 @@ class TestPermissionBusinessIntegrity:
         result = sell_command(runner, 1, 10)
 
         assert "Produto vencido" in result.output
-
-

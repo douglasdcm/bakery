@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import click
-from bakery.backend.entities import User
 from bakery.backend.repository import DB
 from bakery.backend.exceptions import (
     BusinessError,
@@ -49,6 +48,7 @@ def login(username, secret):
         click.echo(f"Logado como {user.name} ({user.role})")
     except BusinessError as e:
         click.echo(str(e))
+
 
 @cli.command()
 @click.option("--name", required=True)
@@ -119,8 +119,9 @@ def sell(product_id, quantity, customer_id, delivery):
     except BusinessError as error:
         click.echo(str(error))
 
+
 @cli.command()
-@click.option("--sale-id",  type=int, required=True)
+@click.option("--sale-id", type=int, required=True)
 @click.option("--money", type=int)
 @click.option("--card", type=int)
 def pay(sale_id, money, card):
@@ -129,13 +130,12 @@ def pay(sale_id, money, card):
         click.echo(f"Troco: R$ {money - sale.total:.2f}")
 
 
-
 @cli.command()
 @click.option("--product-id", type=int, required=True)
 @click.option("--customer-id", type=int, required=True)
 def recommend(product_id, customer_id):
     try:
-        recommendation = scenario_recommend_products(customer_id,product_id)
+        recommendation = scenario_recommend_products(customer_id, product_id)
         LOGGER.info(f"Gostaria de levar {recommendation}?")
     except BusinessError as error:
         click.echo(str(error))
@@ -193,12 +193,14 @@ def register_batch(product, quantity, expiration):
 
 # LISTS
 
+
 @cli.command()
 def list_products():
     products = scenario_list_products()
     click.echo("Produto")
     for product in products:
         click.echo(f"{product}")
+
 
 @cli.command()
 def list_users():
@@ -207,6 +209,7 @@ def list_users():
     for user in users:
         click.echo(f"{user}")
 
+
 @cli.command()
 def list_customers():
     customers = scenario_list_customers()
@@ -214,12 +217,14 @@ def list_customers():
     for customer in customers:
         click.echo(f"{customer}")
 
+
 @cli.command()
 def list_sales():
     sales = scenario_list_sales()
     click.echo("Vendas")
     for sale in sales:
         click.echo(f"{sale}")
+
 
 if __name__ == "__main__":
     cli()
