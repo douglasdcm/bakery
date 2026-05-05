@@ -798,6 +798,22 @@ Depois adicionar:
 * licenciamento por cliente
 
 
+Recommendation
+
+sqlite3 bakery.db ".read /home/douglas/repo/padaria/bakery/plugins/recomendation/data-demo.sql"
+
+Plan
+- save data to vector database (faiss)
+    - which data is important to vectorize?
+    - it is expensive
+- before complete the sales get recomendations (raw)
+- build the prompt to LLM
+- validate the prompt manually in chatgpt
+- feed LLM
+- validate LLM output using rules
+- fallback
+
+
 
 Feature: Access control based on user roles
   In order to protect critical operations
