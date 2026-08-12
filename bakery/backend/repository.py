@@ -1,5 +1,4 @@
 from contextlib import contextmanager
-from typing import List
 
 from bakery.backend.database import SessionLocal
 from bakery.backend.entities import (
@@ -270,7 +269,7 @@ class Repository:
     def remove_sale(self, sale: Sale):
         pass
 
-    def list_sales(self) -> List[Sale]:
+    def list_sales(self) -> list[Sale]:
         with session_scope() as session:
             sales = []
             sale_items = []

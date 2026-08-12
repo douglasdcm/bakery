@@ -2,6 +2,7 @@ from datetime import date
 
 from guara.abstract_transaction import AbstractTransaction
 
+from bakery.backend.entities import User
 from bakery.backend.exceptions import (
     BusinessError,
     CashAlreadyClosed,
@@ -15,20 +16,37 @@ from bakery.backend.exceptions import (
     UserAlreadyLogged,
 )
 from bakery.backend.repository import DB
-from bakery.backend.transactions import UserSession
+
+# from bakery.backend.transactions import UserSession
 
 # ==========================================================
 # PRE-CONDITIONS
 # ==========================================================
 
 
+# =========================
+# USERS
+# =========================
+class IsUserLoggedIn(AbstractTransaction):
+    def do(self):
+        user = UserSession().current_user
+        if not user:
+            raise BusinessError("Usuário não autenticado")
+
+
 class IsNotUserCreatedYet(AbstractTransaction):
-    def do(self, username):
+    def do(self, name):
         try:
-            DB.get_user_by_name(username)
+            DB.get_user_by_name(name)
         except DatabaseErrorItemNotFound:
             return
         raise UserAlreadyCreated
+
+
+class IsNotDiscountHigh(AbstractTransaction):
+    def do(self, discount):
+        if discount > 0.2:
+            raise Exception("Discount too high")
 
 
 class IsEnoughMoneyToBuy(AbstractTransaction):
@@ -97,6 +115,9 @@ class HasNotRegistredProduct(AbstractTransaction):
 
 
 class HasNotCustomer(AbstractTransaction):
+    requires = [
+        IsUserLoggedIn
+    ]
     def do(self, name, phone):
         if DB.get_customer_by_name(name):
             raise DuplicateProduct("Cliente já cadastrado")
@@ -154,18 +175,23 @@ class IsNotOpenCashRegister(AbstractTransaction):
             raise CashAlreadyOpen("Já existe um caixa aberto")
 
 
-# =========================
-# USERS
-# =========================
-class IsUserLoggedIn(AbstractTransaction):
-    def do(self):
-        user = UserSession().current_user
-        if not user:
-            raise BusinessError("Usuário não autenticado")
+
+
+# Other
+class UserSession:
+    current_user: User | None = None
+
+    def __init__(self):
+        with open("session", "r") as f:
+            username = f.read()
+            user = DB.get_user_by_name(username)
+            if user and user.logged_in:
+                UserSession.current_user = user
 
 
 class IsManager(AbstractTransaction):
     def do(self):
+
         current_user = UserSession().current_user
         user = DB.get_user_by_name(current_user.name)
         if user and user.role.lower() != "gerente":

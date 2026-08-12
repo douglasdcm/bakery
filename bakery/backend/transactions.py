@@ -1,10 +1,11 @@
-from typing import List
 
 from guara.abstract_transaction import AbstractTransaction
 from surprise import dump
 
+from bakery.backend import preconditons
 from bakery.backend.entities import Product, Sale, SaleItem, User
 from bakery.backend.exceptions import BusinessError
+from bakery.backend.preconditons import IsManager, IsUserLoggedIn
 from bakery.backend.repository import DB
 from bakery.backend.utils import get_total_sales
 
@@ -14,6 +15,11 @@ from bakery.backend.utils import get_total_sales
 
 
 class CreateUser(AbstractTransaction):
+    requires = [
+        preconditons.AreValidValuesToCreateUser,
+        preconditons.IsNotUserCreatedYet,
+    ]
+
     def do(self, name, secret, role):
         user = User(
             id=len(DB.list_users()) + 1,
@@ -26,6 +32,13 @@ class CreateUser(AbstractTransaction):
 
 
 class CreateProduct(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsManager,
+        preconditons.AreValidValuesToRegistreProduct,
+        preconditons.HasNotRegistredProduct,
+    ]
+
     def do(self, name, price, minimum_stock, sold_by_weight=False):
         product = Product(
             id=len(DB.list_products()) + 1,
@@ -39,6 +52,12 @@ class CreateProduct(AbstractTransaction):
 
 
 class UpdateProductPrice(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsManager,
+        preconditons.IsRegistredProduct,
+    ]
+
     def do(self, name, price):
         product = DB.get_product_by_name(name)
         product.price = price
@@ -46,6 +65,12 @@ class UpdateProductPrice(AbstractTransaction):
 
 
 class AddStock(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsManager,
+        preconditons.IsRegistredProduct,
+
+    ]
     def do(self, product_name, quantity):
         product = DB.get_product_by_name(product_name)
         product.stock += quantity
@@ -68,8 +93,18 @@ class RegisterCustomer(AbstractTransaction):
 
 
 class RegisterSale(AbstractTransaction):
+    requires =[
+        # preconditons.IsUserLoggedIn,
+        # preconditons.IsOpenCashRegister,
+        # preconditons.AreValidValuesToSell,
+        # preconditons.IsRegistredProduct,
+        # # It is not necessary to check the stock given that the customer is in front of the
+        # # cashier with all the products in hand
+        # # .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
+        # preconditons.IsProductInValidExpirationDate,
+    ]
     def do(self, items, customer_id=None, delivery=None):
-        sale_items: List[SaleItem] = []
+        sale_items: list[SaleItem] = []
 
         for product_id, quantity in items:
             product = DB.get_product_by_id(product_id)
@@ -113,6 +148,12 @@ class RegisterSale(AbstractTransaction):
 
 
 class Pay(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsOpenCashRegister,
+        preconditons.AreValidValuesToPay,
+        preconditons.IsEnoughMoneyToBuy,
+    ]
     def do(self, money=None, card=None):
         return True
 
@@ -211,6 +252,8 @@ class ListUsers(AbstractTransaction):
 
 
 class ListCustomers(AbstractTransaction):
+    requires = [IsUserLoggedIn, IsManager]
+
     def do(self):
         return DB.list_customers()
 
@@ -218,15 +261,3 @@ class ListCustomers(AbstractTransaction):
 class ListSales(AbstractTransaction):
     def do(self):
         return DB.list_sales()
-
-
-# Other
-class UserSession:
-    current_user: User | None = None
-
-    def __init__(self):
-        with open("session", "r") as f:
-            username = f.read()
-            user = DB.get_user_by_name(username)
-            if user and user.logged_in:
-                UserSession.current_user = user

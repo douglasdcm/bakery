@@ -24,6 +24,7 @@ from bakery.backend.scenarios import (
     scenario_sell,
     scenario_update_price,
 )
+from bakery.claude.cli_orchestrator import handle_user_input
 
 # ==========================================================
 # CLICK CLI
@@ -221,6 +222,8 @@ def list_sales():
     for sale in sales:
         click.echo(f"{sale}")
 
+
+cli.add_command(handle_user_input, "claude")
 
 if __name__ == "__main__":
     cli()

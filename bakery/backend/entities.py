@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import Dict, List, Optional
 
 # ==========================================================
 # ENTITIES
@@ -50,11 +49,11 @@ class SaleItem:
 @dataclass
 class Sale:
     id: int
-    items: List[SaleItem]
-    customer_id: Optional[int] = None
+    items: list[SaleItem]
+    customer_id: int | None = None
     discount_percent: float = 0
-    payments: Dict[str, float] = field(default_factory=dict)
-    delivery_address: Optional[str] = None
+    payments: dict[str, float] = field(default_factory=dict)
+    delivery_address: str | None = None
 
     @property
     def subtotal(self) -> float:
@@ -81,7 +80,7 @@ class CashRegister:
     opened_by: str
     initial_value: float
     opened_at: datetime = field(default_factory=datetime.now)
-    closed_at: Optional[datetime] = None
+    closed_at: datetime | None = None
     closed: bool = True
 
 

@@ -110,7 +110,8 @@ def scenario_list_sales():
 def scenario_sell(product_id, quantity, customer_id, delivery):
     try:
         result = (
-            app.given(preconditons.IsUserLoggedIn)
+            app
+            .given(preconditons.IsUserLoggedIn)
             .and_(preconditons.IsOpenCashRegister)
             .and_(preconditons.AreValidValuesToSell, quantity=quantity)
             .and_(preconditons.IsRegistredProduct, id_=product_id)
@@ -141,15 +142,7 @@ def scenario_sell(product_id, quantity, customer_id, delivery):
 def scenario_pay_sale(sale_id, money, card, delivery):
     try:
         result = (
-            app.given(preconditons.IsUserLoggedIn)
-            .and_(preconditons.IsOpenCashRegister)
-            .and_(preconditons.AreValidValuesToPay, money=money, card=card)
-            .and_(
-                preconditons.IsEnoughMoneyToBuy,
-                sale_id=sale_id,
-                money=money,
-                card=card,
-            )
+            app
             .when(transactions.Pay, money=money, card=card)
             .expects(it.IsNotNone)
             .result
@@ -180,7 +173,7 @@ def scenario_recommend_products(customer_id, product_id):
 
 def scenario_create_customer(name, phone):
     (
-        app.given(preconditons.IsUserLoggedIn)
+        app
         .and_(preconditons.HasNotCustomer, name=name, phone=phone)
         .execute(transactions.RegisterCustomer, name=name, phone=phone)
     )
@@ -189,10 +182,7 @@ def scenario_create_customer(name, phone):
 def scenario_add_stock(product, quantity):
     LOGGER.info("Adding product to stock")
     return (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager)
-        .and_(preconditons.IsRegistredProduct, name=product)
-        .when(transactions.AddStock, product_name=product, quantity=quantity)
+        app.when(transactions.AddStock, product_name=product, quantity=quantity)
         .expects(IsGreatherThanOrEqualTo, quantity)
         .result
     )
@@ -201,44 +191,30 @@ def scenario_add_stock(product, quantity):
 def scenario_update_price(name, price):
     LOGGER.info("Updating price")
     (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager)
-        .and_(preconditons.IsRegistredProduct, name=name)
-        .when(transactions.UpdateProductPrice, name=name, price=price)
-        .then(it.IsNotNone)
+        app.when(transactions.UpdateProductPrice, name=name, price=price).then(it.IsNotNone)
     )
 
 
 def scenario_create_product(name, price, minimum_stock, weight):
     LOGGER.info("Creating product")
     (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager)
-        .and_(
-            preconditons.AreValidValuesToRegistreProduct, price=price, minimum_stock=minimum_stock
-        )
-        .and_(preconditons.HasNotRegistredProduct, name=name)
-        .when(
+        app.when(
             transactions.CreateProduct,
             name=name,
             price=price,
             minimum_stock=minimum_stock,
             sold_by_weight=weight,
-        )
-        .expects(it.IsTrue)
+        ).expects(it.IsTrue)
     )
 
 
 def scenario_create_user(name, secret, role):
     LOGGER.info("Creating user")
     (
-        app.given(preconditons.AreValidValuesToCreateUser, name=name, secret=secret, role=role)
-        .and_(preconditons.IsNotUserCreatedYet, username=name)
-        .when(
+        app.when(
             transactions.CreateUser,
             name=name,
             secret=secret,
             role=role,
-        )
-        .expects(it.IsNotNone)
+        ).expects(it.IsNotNone)
     )
