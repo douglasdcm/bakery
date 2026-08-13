@@ -15,8 +15,8 @@ app = Application(driver=SimpleNamespace())
 def scenario_login_user(username, secret):
     LOGGER.info("Login user")
     return (
-        app.given(preconditons.IsNotUserLoggedIn, username=username)
-        .execute(transactions.AuthenticateUser, username=username, secret=secret)
+        app
+        .when(transactions.AuthenticateUser, username=username, secret=secret)
         .then(it.IsNotNone)
         .result
     )
@@ -25,8 +25,7 @@ def scenario_login_user(username, secret):
 def scenario_open_cash(initial):
     LOGGER.info("Opening cash register")
     (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsNotOpenCashRegister)
+        app
         .when(
             transactions.OpenCashRegister,
             initial_value=initial,
@@ -37,8 +36,7 @@ def scenario_open_cash(initial):
 
 def scenario_register_batch(product, quantity, expiration):
     (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsRegistredProduct, name=product)
+        app
         .execute(
             transactions.RegisterBatch,
             product_name=product,
@@ -50,9 +48,7 @@ def scenario_register_batch(product, quantity, expiration):
 
 def scenario_close_cash(role):
     return (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager)
-        .given(preconditons.IsOpenCashRegister)
+        app
         .execute(transactions.CloseCashRegister)
         .result
     )
@@ -60,8 +56,7 @@ def scenario_close_cash(role):
 
 def scenario_sangria_withdraw_cash(amount):
     (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsOpenCashRegister)
+        app
         .when(transactions.WithdrawCash, amount=amount)
         .expects(it.IsEqualTo, amount)
     )
@@ -69,8 +64,7 @@ def scenario_sangria_withdraw_cash(amount):
 
 def scenario_list_products():
     return (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsOpenCashRegister)
+        app
         .when(transactions.ListProducts)
         .expects(it.IsNotNone)
         .result
@@ -79,8 +73,7 @@ def scenario_list_products():
 
 def scenario_list_users():
     return (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager)
+        app
         .when(transactions.ListUsers)
         .expects(it.IsNotNone)
         .result
@@ -89,8 +82,7 @@ def scenario_list_users():
 
 def scenario_list_customers():
     return (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager)
+        app
         .when(transactions.ListCustomers)
         .expects(it.IsNotNone)
         .result
@@ -99,8 +91,7 @@ def scenario_list_customers():
 
 def scenario_list_sales():
     return (
-        app.given(preconditons.IsUserLoggedIn)
-        .and_(preconditons.IsManager)
+        app
         .when(transactions.ListSales)
         .expects(it.IsNotNone)
         .result
@@ -111,17 +102,12 @@ def scenario_sell(product_id, quantity, customer_id, delivery):
     try:
         result = (
             app
-            .given(preconditons.IsUserLoggedIn)
-            .and_(preconditons.IsOpenCashRegister)
-            .and_(preconditons.AreValidValuesToSell, quantity=quantity)
-            .and_(preconditons.IsRegistredProduct, id_=product_id)
-            # It is not necessary to check the stock given that the customer is in front of the
-            # cashier with all the products in hand
-            # .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
-            .and_(preconditons.IsProductInValidExpirationDate, product_id=product_id)
             .when(
                 transactions.RegisterSale,
+                # TODO convert items to product only
                 items=[(product_id, quantity)],
+                product_id=product_id,
+                quantity=quantity,
                 customer_id=customer_id,
                 delivery=delivery,
             )

@@ -79,6 +79,10 @@ class AddStock(AbstractTransaction):
 
 
 class RegisterBatch(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsRegistredProduct,
+    ]
     def do(self, product_name, quantity, expiration_date):
         product = DB.get_product_by_name(product_name)
         product.stock += quantity
@@ -94,16 +98,16 @@ class RegisterCustomer(AbstractTransaction):
 
 class RegisterSale(AbstractTransaction):
     requires =[
-        # preconditons.IsUserLoggedIn,
-        # preconditons.IsOpenCashRegister,
-        # preconditons.AreValidValuesToSell,
-        # preconditons.IsRegistredProduct,
+        preconditons.IsUserLoggedIn,
+        preconditons.IsOpenCashRegister,
+        preconditons.AreValidValuesToSell,
+        preconditons.IsRegistredProduct,
         # # It is not necessary to check the stock given that the customer is in front of the
         # # cashier with all the products in hand
         # # .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
-        # preconditons.IsProductInValidExpirationDate,
+        preconditons.IsProductInValidExpirationDate,
     ]
-    def do(self, items, customer_id=None, delivery=None):
+    def do(self, items, quantity, product_id, customer_id=None, delivery=None):
         sale_items: list[SaleItem] = []
 
         for product_id, quantity in items:
@@ -208,16 +212,33 @@ class UpdateProductRating(AbstractTransaction):
 
 
 class OpenCashRegister(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsNotOpenCashRegister,
+    ]
+    ensures = [
+        preconditons.IsOpenCashRegister
+    ]
     def do(self, initial_value):
         return DB.open_cash_register(initial_value)
 
 
 class WithdrawCash(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsOpenCashRegister,
+    ]
     def do(self, amount):
         return DB.add_withdrawal(amount).withdrawal
 
 
 class CloseCashRegister(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsManager,
+        preconditons.IsOpenCashRegister,
+                
+    ]
     def do(self):
         DB.close_cash_register()
         total_sales = get_total_sales()
@@ -228,6 +249,9 @@ class CloseCashRegister(AbstractTransaction):
 
 
 class AuthenticateUser(AbstractTransaction):
+    requires = [
+        preconditons.IsNotUserLoggedIn,
+    ]
     def do(self, username, secret) -> User:
         user = DB.get_user_by_name(username)
         if not user or user.secret != secret:
@@ -242,11 +266,20 @@ class AuthenticateUser(AbstractTransaction):
 
 
 class ListProducts(AbstractTransaction):
+    requires =[
+        preconditons.IsUserLoggedIn,
+        preconditons.IsOpenCashRegister,
+
+    ]
     def do(self):
         return DB.list_products()
 
 
 class ListUsers(AbstractTransaction):
+    requires = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsManager,
+    ]
     def do(self):
         return DB.list_users()
 
@@ -259,5 +292,9 @@ class ListCustomers(AbstractTransaction):
 
 
 class ListSales(AbstractTransaction):
+    required = [
+        preconditons.IsUserLoggedIn,
+        preconditons.IsManager,
+    ]
     def do(self):
         return DB.list_sales()
