@@ -3,6 +3,7 @@ from typing import ClassVar
 
 from guara.abstract_transaction import AbstractTransaction
 
+from bakery.backend.constants import SESSION_FILE
 from bakery.backend.entities import User
 from bakery.backend.exceptions import (
     BusinessError,
@@ -199,7 +200,7 @@ class UserSession:
     current_user: User | None = None
 
     def __init__(self):
-        with open("session", "r") as f:
+        with open(SESSION_FILE, "r") as f:
             username = f.read()
             user = DB.get_user_by_name(username)
             if user and user.logged_in:

@@ -4,6 +4,7 @@ from guara.abstract_transaction import AbstractTransaction
 from surprise import dump
 
 from bakery.backend import preconditons
+from bakery.backend.constants import SESSION_FILE
 from bakery.backend.entities import Product, Sale, SaleItem, User
 from bakery.backend.exceptions import BusinessError
 from bakery.backend.preconditons import IsManager, IsUserLoggedIn
@@ -316,9 +317,9 @@ class AuthenticateUser(AbstractTransaction):
     def do(self, username, secret) -> User:
         user = self._driver.get_user_by_name(username)
         if not user or user.secret != secret:
-            raise BusinessError("Credenciais inválidas")
+            raise BusinessError("Credenciais inválidas [Invalid secret]")
         # saves session locally
-        with open("session", "w") as f:
+        with open(SESSION_FILE, "w") as f:
             # TODO save a token based on user data
             f.write(username)
         user.logged_in = True
