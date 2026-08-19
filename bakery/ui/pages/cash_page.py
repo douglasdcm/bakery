@@ -1,4 +1,11 @@
-from PySide6.QtWidgets import QInputDialog, QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QInputDialog,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from bakery.backend.repository import DB
 from bakery.backend.scenarios import (
@@ -17,13 +24,13 @@ class CashPage(QWidget):
         self.status = QLabel()
         self.status.setStyleSheet("font-size: 18px;")
 
-        self.open_button = QPushButton("Abrir Caixa")
+        self.open_button = QPushButton("Abrir Caixa [Open cash register]")
         self.open_button.clicked.connect(self.open_cash_register)
 
-        self.withdraw_button = QPushButton("Sangria")
-        self.withdraw_button.clicked.connect(self.withdraw)
+        self.withdraw_button = QPushButton("Sangria [Cash withdrawal]")
+        self.withdraw_button.clicked.connect(self.withdrawal)
 
-        self.close_button = QPushButton("Fechar Caixa")
+        self.close_button = QPushButton("Fechar Caixa [Close cash register]")
         self.close_button.clicked.connect(self.close_cash_register)
 
         self.layout.addWidget(self.status)
@@ -35,15 +42,15 @@ class CashPage(QWidget):
 
     def refresh(self):
         if DB.get_open_cash_register():
-            self.status.setText("Caixa aberto")
+            self.status.setText("Caixa aberto [Opened cash register]")
         else:
-            self.status.setText("Caixa fechado")
+            self.status.setText("Caixa fechado [Closed cash register]")
 
     def open_cash_register(self):
         value, ok = QInputDialog.getDouble(
             self,
-            "Abrir Caixa",
-            "Valor inicial:",
+            "Abrir Caixa [Open cash register]",
+            "Valor inicial: [Initial value]",
             200,
             0,
             999999,
@@ -54,15 +61,17 @@ class CashPage(QWidget):
             try:
                 scenario_open_cash(value)
                 self.refresh()
-                QMessageBox.information(self, "Sucesso", "Caixa aberto")
-            except Exception as error:
-                QMessageBox.warning(self, "Erro", str(error))
+                QMessageBox.information(
+                    self, "Sucesso [Success]", "Caixa aberto [Cash register is open]"
+                )
+            except Exception as error:  # noqa
+                QMessageBox.warning(self, "Erro [Error]", str(error))
 
-    def withdraw(self):
+    def withdrawal(self):
         value, ok = QInputDialog.getDouble(
             self,
-            "Sangria",
-            "Valor:",
+            "Sangria [Withdrawal]",
+            "Valor: [Value]",
             0,
             0,
             999999,
@@ -71,17 +80,19 @@ class CashPage(QWidget):
 
         if ok:
             scenario_sangria_withdraw_cash(value)
-            QMessageBox.information(self, "Sucesso", "Sangria registrada")
+            QMessageBox.information(
+                self, "Sucesso [Success]", "Sangria registrada [Withdrawal registered]"
+            )
 
     def close_cash_register(self):
         try:
             result = scenario_close_cash(role="Gerente")
             QMessageBox.information(
                 self,
-                "Fechamento",
-                f"Total vendido: R$ {result['total_sales']:.2f}",
+                "Fechamento [Closure]",
+                f"Total vendido: R$ {result['total_sales']:.2f} [Salles]",
             )
             self.refresh()
 
-        except Exception as error:
-            QMessageBox.warning(self, "Erro", str(error))
+        except Exception as error:  # noqa
+            QMessageBox.warning(self, "Erro [Error]", str(error))

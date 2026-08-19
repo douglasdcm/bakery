@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from click.testing import CliRunner
@@ -98,7 +98,6 @@ def sell_command(runner, product_id, quantity, customer_id=None):
 
 
 class TestProductRegistration:
-
     def test_should_create_product(self, runner):
         result = runner.invoke(
             cli,
@@ -121,14 +120,28 @@ class TestProductRegistration:
     def test_should_not_allow_duplicate_product(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Pão Francês", "--price", "0.90", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Pão Francês",
+                "--price",
+                "0.90",
+                "--minimum-stock",
+                "1",
+            ],
         )
-
         result = runner.invoke(
             cli,
-            ["create-product", "--name", "Pão Francês", "--price", "0.95", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Pão Francês",
+                "--price",
+                "0.95",
+                "--minimum-stock",
+                "1",
+            ],
         )
-
         assert "Produto já cadastrado" in result.output
 
     def test_should_update_product_price(self, runner):
@@ -161,11 +174,18 @@ class TestProductRegistration:
 
 
 class TestStock:
-
     def test_should_add_stock(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Leite", "--price", "5.00", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Leite",
+                "--price",
+                "5.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
 
         result = runner.invoke(
@@ -179,7 +199,15 @@ class TestStock:
     def test_should_reduce_stock_after_sale(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Pão Francês", "--price", "0.90", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Pão Francês",
+                "--price",
+                "0.90",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
             cli,
@@ -193,7 +221,15 @@ class TestStock:
     def test_should_show_low_stock(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Café", "--price", "4.50", "--minimum-stock", "10"],
+            [
+                "create-product",
+                "--name",
+                "Café",
+                "--price",
+                "4.50",
+                "--minimum-stock",
+                "10",
+            ],
         )
         runner.invoke(
             cli,
@@ -228,11 +264,18 @@ class TestStock:
 
 
 class TestExpiration:
-
     def test_should_register_batch(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Presunto", "--price", "20.00", "--minimum-stock", "20"],
+            [
+                "create-product",
+                "--name",
+                "Presunto",
+                "--price",
+                "20.00",
+                "--minimum-stock",
+                "20",
+            ],
         )
 
         result = runner.invoke(
@@ -252,10 +295,20 @@ class TestExpiration:
         assert len(DB.list_batches()) == 1
 
     def test_should_show_expiring_product(self, runner):
-        expiration = (date.today() + timedelta(days=3)).isoformat()
+        expiration = (
+            datetime.now(tz=timezone.utc).date() + timedelta(days=3)
+        ).isoformat()
         runner.invoke(
             cli,
-            ["create-product", "--name", "Queijo", "--price", "18.00", "--minimum-stock", "10"],
+            [
+                "create-product",
+                "--name",
+                "Queijo",
+                "--price",
+                "18.00",
+                "--minimum-stock",
+                "10",
+            ],
         )
 
         runner.invoke(
@@ -276,10 +329,18 @@ class TestExpiration:
         assert "Queijo vence em" in result.output
 
     def test_should_not_sell_expired_product(self, runner):
-        expired = (date.today() - timedelta(days=1)).isoformat()
+        expired = (datetime.now(tz=timezone.utc).date() - timedelta(days=1)).isoformat()
         runner.invoke(
             cli,
-            ["create-product", "--name", "Iogurte", "--price", "6.00", "--minimum-stock", "10"],
+            [
+                "create-product",
+                "--name",
+                "Iogurte",
+                "--price",
+                "6.00",
+                "--minimum-stock",
+                "10",
+            ],
         )
 
         runner.invoke(
@@ -305,7 +366,15 @@ class TestSales:
     def test_should_apply_discount(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Combo", "--price", "100.00", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Combo",
+                "--price",
+                "100.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
             cli,
@@ -314,7 +383,17 @@ class TestSales:
 
         result = runner.invoke(
             cli,
-            ["sell", "--product", "Combo", "--quantity", "1", "--discount", "10", "--money", "1"],
+            [
+                "sell",
+                "--product",
+                "Combo",
+                "--quantity",
+                "1",
+                "--discount",
+                "10",
+                "--money",
+                "1",
+            ],
         )
 
         result = sell_command(runner, 1, 1)
@@ -325,7 +404,15 @@ class TestSales:
     def test_should_calculate_change(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Produto", "--price", "25.00", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Produto",
+                "--price",
+                "25.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
             cli,
@@ -351,7 +438,15 @@ class TestSales:
     def test_should_accept_multiple_payment_methods(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Pedido", "--price", "100.00", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Pedido",
+                "--price",
+                "100.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
             cli,
@@ -429,7 +524,6 @@ class TestCashRegister:
 
 
 class TestCustomers:
-
     def test_should_create_customer(self, runner):
         result = runner.invoke(
             cli,
@@ -461,7 +555,15 @@ class TestCustomers:
 
         runner.invoke(
             cli,
-            ["create-product", "--name", product_name, "--price", "1.00", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                product_name,
+                "--price",
+                "1.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
             cli,
@@ -477,7 +579,6 @@ class TestCustomers:
 
 
 class TestCustomizationScenarios:
-
     def test_should_support_weight_sale_product(self, runner):
         runner.invoke(
             cli,
@@ -504,7 +605,15 @@ class TestCustomizationScenarios:
     def test_should_mark_sale_as_delivery(self, runner):
         runner.invoke(
             cli,
-            ["create-product", "--name", "Pedido", "--price", "10.00", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Pedido",
+                "--price",
+                "10.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
             cli,
@@ -533,7 +642,6 @@ class TestCustomizationScenarios:
 
 
 class TestMissingScenarios:
-
     def test_should_keep_only_remaining_item_when_item_is_removed_from_sale(self):
         from bakery.backend.entities import Sale, SaleItem
 
@@ -564,7 +672,15 @@ class TestMissingScenarios:
         )
         runner.invoke(
             cli,
-            ["create-product", "--name", "Pão", "--price", "2.00", "--minimum-stock", "1"],
+            [
+                "create-product",
+                "--name",
+                "Pão",
+                "--price",
+                "2.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
             cli,
@@ -601,10 +717,28 @@ class TestMissingScenarios:
 
     def test_should_return_products_ordered_by_quantity_sold(self, runner):
         runner.invoke(
-            cli, ["create-product", "--name", "Pão", "--price", "1.00", "--minimum-stock", "1"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Pão",
+                "--price",
+                "1.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(
-            cli, ["create-product", "--name", "Café", "--price", "4.00", "--minimum-stock", "1"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Café",
+                "--price",
+                "4.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
 
         runner.invoke(cli, ["add-stock", "--product", "Pão", "--quantity", "50"])
@@ -616,7 +750,9 @@ class TestMissingScenarios:
         ranking = {}
         for sale in DB.list_sales():
             for item in sale.items:
-                ranking[item.product_id] = ranking.get(item.product_id, 0) + item.quantity
+                ranking[item.product_id] = (
+                    ranking.get(item.product_id, 0) + item.quantity
+                )
 
         ordered = sorted(ranking.items(), key=lambda item: item[1], reverse=True)
 
@@ -626,11 +762,22 @@ class TestMissingScenarios:
     @pytest.mark.skip(reason="Makes sense for payment feature")
     def test_should_calculate_daily_revenue(self, runner):
         runner.invoke(
-            cli, ["create-product", "--name", "Produto", "--price", "50.00", "--minimum-stock", "1"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Produto",
+                "--price",
+                "50.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(cli, ["add-stock", "--product", "Produto", "--quantity", "2"])
 
-        runner.invoke(cli, ["sell", "--product", "Produto", "--quantity", "2", "--money", "100"])
+        runner.invoke(
+            cli, ["sell", "--product", "Produto", "--quantity", "2", "--money", "100"]
+        )
 
         total_revenue = get_total_sales()
 
@@ -686,10 +833,18 @@ class TestMissingScenarios:
 
 
 class TestPermissions:
-
     def test_should_not_allow_attendant_to_change_price(self, runner):
         runner.invoke(
-            cli, ["create-product", "--name", "Bolo", "--price", "10.00", "--minimum-stock", "1"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Bolo",
+                "--price",
+                "10.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         create_user_chashier_an_login(runner)
         result = runner.invoke(
@@ -702,7 +857,16 @@ class TestPermissions:
 
     def test_should_allow_manager_to_change_price(self, runner):
         runner.invoke(
-            cli, ["create-product", "--name", "Bolo", "--price", "10.00", "--minimum-stock", "1"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Bolo",
+                "--price",
+                "10.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
 
         result = runner.invoke(
@@ -735,7 +899,16 @@ class TestPermissions:
 
     def test_should_allow_attendant_to_sell(self, runner):
         runner.invoke(
-            cli, ["create-product", "--name", "Pão", "--price", "1.00", "--minimum-stock", "1"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Pão",
+                "--price",
+                "1.00",
+                "--minimum-stock",
+                "1",
+            ],
         )
         runner.invoke(cli, ["add-stock", "--product", "Pão", "--quantity", "10"])
 
@@ -797,8 +970,9 @@ class TestPermissions:
 
 
 class TestPermissionEdgeCases:
-
-    def test_should_block_price_update_for_non_existing_product(self, runner: CliRunner):
+    def test_should_block_price_update_for_non_existing_product(
+        self, runner: CliRunner
+    ):
         result = runner.invoke(
             cli,
             ["update-price", "--name", "Inexistente", "--price", "50"],
@@ -811,7 +985,16 @@ class TestPermissionEdgeCases:
         Defensive test: ensures role enforcement is not bypassed
         """
         runner.invoke(
-            cli, ["create-product", "--name", "Item", "--price", "10", "--minimum-stock", "1"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Item",
+                "--price",
+                "10",
+                "--minimum-stock",
+                "1",
+            ],
         )
 
         runner.invoke(
@@ -839,7 +1022,16 @@ class TestPermissionBusinessIntegrity:
     @pytest.mark.skip(reason="Does not make sense for physical store")
     def test_manager_action_should_not_break_stock_rules(self, runner):
         runner.invoke(
-            cli, ["create-product", "--name", "Leite", "--price", "5", "--minimum-stock", "100"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Leite",
+                "--price",
+                "5",
+                "--minimum-stock",
+                "100",
+            ],
         )
         DB.list_products()[0].stock = 2
 
@@ -852,10 +1044,19 @@ class TestPermissionBusinessIntegrity:
         assert "Estoque insuficiente" in result.output
 
     def test_manager_cannot_sell_expired_products(self, runner):
-        expired = (date.today() - timedelta(days=1)).isoformat()
+        expired = (datetime.now(tz=timezone.utc).date() - timedelta(days=1)).isoformat()
 
         runner.invoke(
-            cli, ["create-product", "--name", "Iogurte", "--price", "6", "--minimum-stock", "20"]
+            cli,
+            [
+                "create-product",
+                "--name",
+                "Iogurte",
+                "--price",
+                "6",
+                "--minimum-stock",
+                "20",
+            ],
         )
         runner.invoke(
             cli,

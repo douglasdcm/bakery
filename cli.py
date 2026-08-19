@@ -24,6 +24,7 @@ from bakery.backend.scenarios import (
     scenario_sell,
     scenario_update_price,
 )
+from bakery.claude.cli_orchestrator import handle_user_input
 
 # ==========================================================
 # CLICK CLI
@@ -32,7 +33,7 @@ from bakery.backend.scenarios import (
 
 @click.group()
 def cli():
-    """Sistema de Padaria usando Guará."""
+    """Sistema de Padaria usando Guará. [Bakry system]"""
 
 
 @cli.command()
@@ -160,7 +161,9 @@ def close_cash(role):
     try:
         result = scenario_close_cash(role)
 
-        click.echo(f"Fechamento realizado. Total vendido: R$ {result['total_sales']:.2f}")
+        click.echo(
+            f"Fechamento realizado. Total vendido: R$ {result['total_sales']:.2f}"
+        )
     except BusinessError as error:
         click.echo(str(error))
 
@@ -221,6 +224,8 @@ def list_sales():
     for sale in sales:
         click.echo(f"{sale}")
 
+
+cli.add_command(handle_user_input, "claude")
 
 if __name__ == "__main__":
     cli()

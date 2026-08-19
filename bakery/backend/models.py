@@ -6,7 +6,7 @@ from bakery.backend.database import Base
 class ProductModel(Base):
     __tablename__ = "products"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String, unique=True, nullable=False)
     price = Column(Float)
     stock = Column(Float, default=0)
@@ -25,7 +25,7 @@ class RatingModel(Base):
 class CustomerModel(Base):
     __tablename__ = "customers"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     name = Column(String)
     phone = Column(String)
 
@@ -33,7 +33,7 @@ class CustomerModel(Base):
 class UserModel(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     username = Column(String)
     role = Column(String)
     secret = Column(String)
@@ -43,7 +43,7 @@ class UserModel(Base):
 class SaleModel(Base):
     __tablename__ = "sales"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     total = Column(Float)
     customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
@@ -53,7 +53,7 @@ class SaleModel(Base):
 class SaleItemModel(Base):
     __tablename__ = "sale_items"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     sale_id = Column(Integer, ForeignKey("sales.id"), nullable=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=True)
     quantity = Column(Float)
@@ -64,7 +64,7 @@ class SaleItemModel(Base):
 class BatchModel(Base):
     __tablename__ = "batches"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     product_id = Column(Integer, ForeignKey("products.id"))
     quantity = Column(Float)
     expiration_date = Column(Date)
@@ -73,7 +73,7 @@ class BatchModel(Base):
 class CashRegisterModel(Base):
     __tablename__ = "cash_register"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     opened_by = Column(String)
     opened_at = Column(Date)
     closed_at = Column(Date)
@@ -84,6 +84,6 @@ class CashRegisterModel(Base):
 class WithdrawalsModel(Base):
     __tablename__ = "cash_register_withdrawals"
 
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, autoincrement=True)
     cash_register_id = Column(Integer, ForeignKey("cash_register.id"))
     withdrawal = Column(Float)

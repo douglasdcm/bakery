@@ -21,10 +21,10 @@ class ProductsPage(QWidget):
         top = QHBoxLayout()
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Buscar produto")
+        self.search.setPlaceholderText("Buscar produto [Seach product]")
         self.search.textChanged.connect(self.refresh)
 
-        new_button = QPushButton("Novo Produto")
+        new_button = QPushButton("Novo Produto [New product]")
         self.new_button = new_button
         new_button.clicked.connect(self.create_product)
 
@@ -48,7 +48,7 @@ class ProductsPage(QWidget):
                 continue
 
             self.products.addItem(
-                f"{product.name} - R$ {product.price:.2f} - Estoque: {product.stock}"
+                f"{product.name} - R$ {product.price:.2f} - Estoque: {product.stock} [Stock]"
             )
 
     def create_product(self):
@@ -56,5 +56,7 @@ class ProductsPage(QWidget):
         self.dialog = dialog
 
         if dialog.exec():
-            QMessageBox.information(self, "Sucesso", "Produto criado")
+            QMessageBox.information(
+                self, "Sucesso [Success]", "Produto criado [Created]"
+            )
             self.refresh()

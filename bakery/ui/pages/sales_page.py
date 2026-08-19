@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from bakery.backend.repository import DB
+from bakery.backend.repository import DB, Repository
 from bakery.backend.scenarios import scenario_sell
 
 
@@ -33,22 +33,22 @@ class SalesPage(QWidget):
         self.discount.setMaximum(100)
         self.discount.setSuffix(" %")
 
-        top.addWidget(QLabel("Produto"))
+        top.addWidget(QLabel("Produto [Product]"))
         top.addWidget(self.product)
-        top.addWidget(QLabel("Quantidade"))
+        top.addWidget(QLabel("Quantidade [Quantity]"))
         top.addWidget(self.quantity)
 
         layout.addLayout(top)
 
         second = QHBoxLayout()
-        second.addWidget(QLabel("Desconto"))
+        second.addWidget(QLabel("Desconto [Discount]"))
         second.addWidget(self.discount)
 
         self.money = QDoubleSpinBox()
         self.money.setMaximum(100000)
         self.money.setPrefix("R$ ")
 
-        second.addWidget(QLabel("Dinheiro"))
+        second.addWidget(QLabel("Dinheiro [Money]"))
         second.addWidget(self.money)
 
         layout.addLayout(second)
@@ -60,7 +60,7 @@ class SalesPage(QWidget):
         self.total.setStyleSheet("font-size: 28px; font-weight: bold;")
         layout.addWidget(self.total)
 
-        finish = QPushButton("Finalizar Venda")
+        finish = QPushButton("Finalizar Venda [Close sale]")
         finish.setMinimumHeight(48)
         finish.clicked.connect(self.sell)
         layout.addWidget(finish)
@@ -73,17 +73,22 @@ class SalesPage(QWidget):
 
     def sell(self):
         try:
+            product = Repository().get_product_by_name(self.product.currentText())
             sale = scenario_sell(
-                product_id=self.product.currentText(),
+                product_id=product.id,
                 quantity=self.quantity.value(),
                 customer_id=None,
                 delivery=None,
             )
 
-            self.summary.addItem(f"{self.product.currentText()} x {self.quantity.value()}")
+            self.summary.addItem(
+                f"{self.product.currentText()} x {self.quantity.value()}"
+            )
             self.total.setText(f"TOTAL: R$ {sale.total:.2f}")
 
-            QMessageBox.information(self, "Sucesso", "Venda registrada")
+            QMessageBox.information(
+                self, "Sucesso [Success]", "Venda registrada [Sold]"
+            )
 
-        except Exception as error:
-            QMessageBox.warning(self, "Erro", str(error))
+        except Exception as error:  # noqa
+            QMessageBox.warning(self, "Erro [Error]", str(error))

@@ -19,7 +19,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle("Sistema de Padaria")
+        self.setWindowTitle("Sistema de Padaria [Bakery system]")
         self.resize(1366, 768)
 
         root = QWidget()
@@ -30,7 +30,7 @@ class MainWindow(QMainWindow):
         menu = QVBoxLayout()
         menu.setSpacing(12)
 
-        title = QLabel("Padaria")
+        title = QLabel("Padaria [Bakery]")
         title.setStyleSheet("font-size: 24px; font-weight: bold;")
         menu.addWidget(title)
 
@@ -51,10 +51,10 @@ class MainWindow(QMainWindow):
         self.buttons = []
         buttons = [
             ("Dashboard", 0),
-            ("Produtos", 1),
-            ("Vendas", 2),
-            ("Estoque", 3),
-            ("Caixa", 4),
+            ("Produtos [Products]", 1),
+            ("Vendas [Salles]", 2),
+            ("Estoque [Storage]", 3),
+            ("Caixa [Cash register]", 4),
         ]
 
         for text, index in buttons:
