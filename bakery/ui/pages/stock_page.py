@@ -1,4 +1,5 @@
 from PySide6.QtWidgets import (
+    QHeaderView,
     QInputDialog,
     QPushButton,
     QTableWidget,
@@ -19,9 +20,19 @@ class StockPage(QWidget):
 
         self.table = QTableWidget()
         self.table.setColumnCount(4)
-        self.table.setHorizontalHeaderLabels(["Produto", "Estoque", "Mínimo", "Situação"])
+        self.table.setHorizontalHeaderLabels(
+            [
+                "Produto [Product]",
+                "Estoque [Stock]",
+                "Mínimo [Minimum]",
+                "Situação [Status]",
+            ]
+        )
 
-        button = QPushButton("Adicionar Estoque")
+        header = self.table.horizontalHeader()
+        header.setSectionResizeMode(QHeaderView.ResizeToContents)
+
+        button = QPushButton("Adicionar Estoque [Add stock]")
         button.clicked.connect(self.increase_stock)
 
         layout.addWidget(self.table)
@@ -36,7 +47,7 @@ class StockPage(QWidget):
         for row, product in enumerate(products):
             status = "OK"
             if product.stock < product.minimum_stock:
-                status = "Estoque baixo"
+                status = "Estoque baixo [Low stock]"
 
             self.table.setItem(row, 0, QTableWidgetItem(product.name))
             self.table.setItem(row, 1, QTableWidgetItem(str(product.stock)))
@@ -52,8 +63,8 @@ class StockPage(QWidget):
 
         quantity, ok = QInputDialog.getDouble(
             self,
-            "Adicionar estoque",
-            "Quantidade:",
+            "Adicionar estoque [Add stock]",
+            "Quantidade: [Quantity]",
             1,
             0,
             9999,

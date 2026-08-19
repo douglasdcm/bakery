@@ -29,13 +29,17 @@ class DashboardPage(QWidget):
 
     def refresh(self):
         if DB.get_open_cash_register():
-            self.cash_label.setText("Caixa: Aberto")
+            self.cash_label.setText("Caixa: Aberto [Opened cash register]")
         else:
-            self.cash_label.setText("Caixa: Fechado")
+            self.cash_label.setText("Caixa: Fechado [Closed cash register]")
 
         total = get_total_sales()
-        self.sales_label.setText(f"Total vendido hoje: R$ {total:.2f}")
+        self.sales_label.setText(f"Total vendido hoje: R$ {total:.2f} [Sales]")
 
-        self.low_stock_label.setText(f"Produtos com estoque baixo: {len(low_stock_products())}")
+        self.low_stock_label.setText(
+            f"Produtos com estoque baixo: {len(low_stock_products())} [Low stock]"
+        )
 
-        self.expiration_label.setText(f"Produtos próximos do vencimento: {len(expiring_batches())}")
+        self.expiration_label.setText(
+            f"Produtos próximos do vencimento: {len(expiring_batches())} [Next expiration]"
+        )

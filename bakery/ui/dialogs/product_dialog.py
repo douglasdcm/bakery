@@ -16,7 +16,7 @@ class ProductDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.setWindowTitle("Novo Produto")
+        self.setWindowTitle("Novo Produto [New product]")
 
         layout = QVBoxLayout(self)
 
@@ -28,17 +28,17 @@ class ProductDialog(QDialog):
         self.minimum_stock = QDoubleSpinBox()
         self.minimum_stock.setMaximum(10000)
 
-        self.by_weight = QCheckBox("Vendido por peso")
+        self.by_weight = QCheckBox("Vendido por peso [Sold by weight]")
 
-        save = QPushButton("Salvar")
+        save = QPushButton("Salvar [Save]")
         save.clicked.connect(self.save)
         self.save_button = save
 
-        layout.addWidget(QLabel("Nome"))
+        layout.addWidget(QLabel("Nome [Name]"))
         layout.addWidget(self.name)
-        layout.addWidget(QLabel("Preço"))
+        layout.addWidget(QLabel("Preço [Price]"))
         layout.addWidget(self.price)
-        layout.addWidget(QLabel("Estoque mínimo"))
+        layout.addWidget(QLabel("Estoque mínimo [Minimu stock]"))
         layout.addWidget(self.minimum_stock)
         layout.addWidget(self.by_weight)
         layout.addWidget(save)
@@ -54,5 +54,5 @@ class ProductDialog(QDialog):
 
             self.accept()
 
-        except Exception as error:
-            QMessageBox.warning(self, "Erro", str(error))
+        except Exception as error:  # noqa
+            QMessageBox.warning(self, "Erro [Error]", str(error))

@@ -33,7 +33,7 @@ from bakery.claude.cli_orchestrator import handle_user_input
 
 @click.group()
 def cli():
-    """Sistema de Padaria usando Guará."""
+    """Sistema de Padaria usando Guará. [Bakry system]"""
 
 
 @cli.command()
@@ -161,7 +161,9 @@ def close_cash(role):
     try:
         result = scenario_close_cash(role)
 
-        click.echo(f"Fechamento realizado. Total vendido: R$ {result['total_sales']:.2f}")
+        click.echo(
+            f"Fechamento realizado. Total vendido: R$ {result['total_sales']:.2f}"
+        )
     except BusinessError as error:
         click.echo(str(error))
 
