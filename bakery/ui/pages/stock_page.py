@@ -1,6 +1,7 @@
 from PySide6.QtWidgets import (
     QHeaderView,
     QInputDialog,
+    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -72,5 +73,8 @@ class StockPage(QWidget):
         )
 
         if ok:
-            scenario_add_stock(product_name, quantity)
-            self.refresh()
+            try:
+                scenario_add_stock(product_name, quantity)
+                self.refresh()
+            except Exception as error:  # noqa
+                QMessageBox.warning(self, "Erro [Error]", str(error))

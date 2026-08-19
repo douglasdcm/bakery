@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import ClassVar
 
-from guara.abstract_transaction import AbstractTransaction
+from guara.abstract_transaction import LOGGER, AbstractTransaction
 
 from bakery.backend.constants import SESSION_FILE
 from bakery.backend.entities import User
@@ -15,7 +15,6 @@ from bakery.backend.exceptions import (
     PermissionDenied,
     ProductExpired,
     UserAlreadyCreated,
-    UserAlreadyLogged,
 )
 from bakery.backend.repository import DB
 
@@ -24,6 +23,18 @@ from bakery.backend.repository import DB
 # ==========================================================
 # PRE-CONDITIONS
 # ==========================================================
+
+
+# Other
+class UserSession:
+    current_user: User | None = None
+
+    def __init__(self):
+        with open(SESSION_FILE, "r") as f:
+            username = f.read()
+            user = DB.get_user_by_name(username)
+            if user and user.logged_in:
+                UserSession.current_user = user
 
 
 # =========================
@@ -39,7 +50,7 @@ class IsUserLoggedIn(AbstractTransaction):
 class IsNotUserCreatedYet(AbstractTransaction):
     def do(self, name):
         try:
-            DB.get_user_by_name(name)
+            self._driver.get_user_by_name(name)
         except DatabaseErrorItemNotFound:
             return
         raise UserAlreadyCreated
@@ -53,9 +64,9 @@ class IsNotDiscountHigh(AbstractTransaction):
 
 class IsEnoughMoneyToBuy(AbstractTransaction):
     def do(self, money, card, sale_id, discount=0):
-        sale = DB.get_sale_by_id(sale_id)
+        sale = self._driver.get_sale_by_id(sale_id)
         for item in sale.items:
-            product = DB.get_product_by_id(item.id)
+            product = self._driver.get_product_by_id(item.id)
             to_pay = product.price * item.quantity
             to_pay_with_discount = to_pay - (to_pay * discount)
         assert money + card >= to_pay_with_discount, (
@@ -118,14 +129,14 @@ class IsRegistredProduct(AbstractTransaction):
 
     def do(self, name=None, id_=None):
         if name:
-            return DB.get_product_by_name(name)
+            return self._driver.get_product_by_name(name)
         if id_:
-            return DB.get_product_by_id(id_)
+            return self._driver.get_product_by_id(id_)
 
 
 class HasNotRegistredProduct(AbstractTransaction):
     def do(self, name):
-        for product in DB.list_products():
+        for product in self._driver.list_products():
             if product.name.lower() == name.lower():
                 raise DuplicateProduct(
                     "Produto já cadastrado [Product already registred]"
@@ -136,13 +147,13 @@ class HasNotCustomer(AbstractTransaction):
     requires: ClassVar = [IsUserLoggedIn]
 
     def do(self, name, phone):
-        if DB.get_customer_by_name(name):
+        if self._driver.get_customer_by_name(name):
             raise DuplicateProduct("Cliente já cadastrado [User already registred]")
 
 
 class HasProductInStock(AbstractTransaction):
     def do(self, product_name, quantity):
-        product = DB.get_product_by_name(product_name)
+        product = self._driver.get_product_by_name(product_name)
         if product.stock < quantity:
             raise InsufficientStock(
                 f"Estoque insuficiente: {product.stock} [Low stock]"
@@ -152,12 +163,12 @@ class HasProductInStock(AbstractTransaction):
 class IsProductInValidExpirationDate(AbstractTransaction):
     def do(self, product_name=None, product_id=None):
         if product_name:
-            product = DB.get_product_by_name(product_name)
+            product = self._driver.get_product_by_name(product_name)
         if product_id:
-            product = DB.get_product_by_id(product_id)
+            product = self._driver.get_product_by_id(product_id)
         expired_batches = [
             batch
-            for batch in DB.list_batches()
+            for batch in self._driver.list_batches()
             if batch.product_id == product.id
             and batch.expiration_date < datetime.now(tz=timezone.utc).date()
         ]
@@ -172,9 +183,9 @@ class IsValidRole(AbstractTransaction):
 
 class IsNotUserLoggedIn(AbstractTransaction):
     def do(self, username):
-        user = DB.get_user_by_name(username)
+        user = self._driver.get_user_by_name(username)
         if user.logged_in is True:
-            raise UserAlreadyLogged("Usuário já está logado [User already logged in]")
+            LOGGER.warning("Usuário já está logado [User already logged in]")
 
 
 # =========================
@@ -184,33 +195,21 @@ class IsNotUserLoggedIn(AbstractTransaction):
 
 class IsOpenCashRegister(AbstractTransaction):
     def do(self):
-        if DB.get_open_cash_register():
+        if self._driver.get_open_cash_register():
             return
         raise CashAlreadyClosed("Nenhum caixa aberto [Cash already closed]")
 
 
 class IsNotOpenCashRegister(AbstractTransaction):
     def do(self):
-        if DB.get_open_cash_register():
+        if self._driver.get_open_cash_register():
             raise CashAlreadyOpen("Já existe um caixa aberto [Cash already open]")
-
-
-# Other
-class UserSession:
-    current_user: User | None = None
-
-    def __init__(self):
-        with open(SESSION_FILE, "r") as f:
-            username = f.read()
-            user = DB.get_user_by_name(username)
-            if user and user.logged_in:
-                UserSession.current_user = user
 
 
 class IsManager(AbstractTransaction):
     def do(self):
 
         current_user = UserSession().current_user
-        user = DB.get_user_by_name(current_user.name)
+        user = self._driver.get_user_by_name(current_user.name)
         if user and user.role.lower() != "gerente":
-            raise PermissionDenied("Acesso negado [Access denied]")
+            raise PermissionDenied("Acesso negado. Chame o gerente [Access denied. Call the manager.]")
