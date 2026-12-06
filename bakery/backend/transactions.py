@@ -1,13 +1,9 @@
-from typing import ClassVar
-
 from guara.abstract_transaction import AbstractTransaction
 from surprise import dump
 
-from bakery.backend import preconditons
 from bakery.backend.constants import SESSION_FILE
 from bakery.backend.entities import Product, Sale, SaleItem, User
 from bakery.backend.exceptions import BusinessError
-from bakery.backend.preconditons import IsManager, IsUserLoggedIn
 from bakery.backend.repository import Repository
 from bakery.backend.utils import get_total_sales
 
@@ -17,11 +13,6 @@ from bakery.backend.utils import get_total_sales
 
 
 class CreateUser(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.AreValidValuesToCreateUser,
-        preconditons.IsNotUserCreatedYet,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -38,13 +29,6 @@ class CreateUser(AbstractTransaction):
 
 
 class CreateProduct(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsManager,
-        preconditons.AreValidValuesToRegistreProduct,
-        preconditons.HasNotRegistredProduct,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -62,12 +46,6 @@ class CreateProduct(AbstractTransaction):
 
 
 class UpdateProductPrice(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsManager,
-        preconditons.IsRegistredProduct,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -79,12 +57,6 @@ class UpdateProductPrice(AbstractTransaction):
 
 
 class AddStock(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsManager,
-        preconditons.IsRegistredProduct,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -97,11 +69,6 @@ class AddStock(AbstractTransaction):
 
 
 class RegisterBatch(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsRegistredProduct,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -124,17 +91,6 @@ class RegisterCustomer(AbstractTransaction):
 
 
 class RegisterSale(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsOpenCashRegister,
-        preconditons.AreValidValuesToSell,
-        preconditons.IsRegistredProduct,
-        # # It is not necessary to check the stock given that the customer is in front of the
-        # # cashier with all the products in hand
-        # # .and_(preconditons.HasProductInStock, product_name=product, quantity=quantity)
-        preconditons.IsProductInValidExpirationDate,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -184,13 +140,6 @@ class RegisterSale(AbstractTransaction):
 
 
 class Pay(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsOpenCashRegister,
-        preconditons.AreValidValuesToPay,
-        preconditons.IsEnoughMoneyToBuy,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -257,12 +206,6 @@ class UpdateProductRating(AbstractTransaction):
 
 
 class OpenCashRegister(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsNotOpenCashRegister,
-    ]
-    ensures: ClassVar = [preconditons.IsOpenCashRegister]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -272,11 +215,6 @@ class OpenCashRegister(AbstractTransaction):
 
 
 class WithdrawCash(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsOpenCashRegister,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -286,12 +224,6 @@ class WithdrawCash(AbstractTransaction):
 
 
 class CloseCashRegister(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsManager,
-        preconditons.IsOpenCashRegister,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -306,10 +238,6 @@ class CloseCashRegister(AbstractTransaction):
 
 
 class AuthenticateUser(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsNotUserLoggedIn,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -328,11 +256,6 @@ class AuthenticateUser(AbstractTransaction):
 
 
 class ListProducts(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsOpenCashRegister,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -342,11 +265,6 @@ class ListProducts(AbstractTransaction):
 
 
 class ListUsers(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsManager,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -356,8 +274,6 @@ class ListUsers(AbstractTransaction):
 
 
 class ListCustomers(AbstractTransaction):
-    requires: ClassVar = [IsUserLoggedIn, IsManager]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository
@@ -367,11 +283,6 @@ class ListCustomers(AbstractTransaction):
 
 
 class ListSales(AbstractTransaction):
-    requires: ClassVar = [
-        preconditons.IsUserLoggedIn,
-        preconditons.IsManager,
-    ]
-
     def __init__(self, driver=None):
         super().__init__(driver)
         self._driver: Repository

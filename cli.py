@@ -18,6 +18,7 @@ from bakery.backend.scenarios import (
     scenario_list_users,
     scenario_login_user,
     scenario_open_cash,
+    scenario_pay_sale,
     scenario_recommend_products,
     scenario_register_batch,
     scenario_sangria_withdraw_cash,
@@ -119,12 +120,23 @@ def sell(product_id, quantity, customer_id, delivery):
 
 @cli.command()
 @click.option("--sale-id", type=int, required=True)
-@click.option("--money", type=int)
-@click.option("--card", type=int)
+@click.option("--money", type=int, default=0)
+@click.option("--card", type=int, default=0)
 def pay(sale_id, money, card):
-    sale = DB.get_sale_by_id(sale_id)
-    if money > sale.total:
-        click.echo(f"Troco: R$ {money - sale.total:.2f}")
+    if money <= 0 and card <= 0:
+        raise click.UsageError(
+            "Informe --money e/ou --card [Payment method is required]"
+        )
+
+    try:
+        sale = DB.get_sale_by_id(sale_id)
+        scenario_pay_sale(sale_id, money, card, delivery=None)
+        if money > sale.total:
+            click.echo(f"Troco: R$ {money - sale.total:.2f}")
+        else:
+            click.echo("Pagamento aprovado [Payment approved]")
+    except BusinessError as error:
+        click.echo(str(error))
 
 
 @cli.command()

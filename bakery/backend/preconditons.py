@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-from typing import ClassVar
 
 from guara.abstract_transaction import LOGGER, AbstractTransaction
 
@@ -144,8 +143,6 @@ class HasNotRegistredProduct(AbstractTransaction):
 
 
 class HasNotCustomer(AbstractTransaction):
-    requires: ClassVar = [IsUserLoggedIn]
-
     def do(self, name, phone):
         if self._driver.get_customer_by_name(name):
             raise DuplicateProduct("Cliente já cadastrado [User already registred]")
