@@ -88,6 +88,8 @@ class Repository:
     def get_product_by_id(self, id_):
         with session_scope() as session:
             model = session.query(ProductModel).filter_by(id=id_).first()
+            if not model:
+                raise DatabaseErrorItemNotFound(f"Produto {id_} não encontrado")
             return self._convert_to_product(model)
 
     def list_products(self):
@@ -258,7 +260,8 @@ class Repository:
         with session_scope() as session:
             sale = session.query(SaleModel).filter_by(id=id_).first()
             items = session.query(SaleItemModel).filter_by(sale_id=sale.id).all()
-            return self._convert_to_sale(sale, items)
+            sale_items = [self._convert_to_sale_item(item) for item in items]
+            return self._convert_to_sale(sale, sale_items)
 
     def add_sale(self, sale: Sale):
         with session_scope() as session:
@@ -273,7 +276,10 @@ class Repository:
             return self._convert_to_sale(model, sale.items)
 
     def remove_sale(self, sale: Sale):
-        pass
+        with session_scope() as session:
+            session.query(SaleItemModel).filter_by(sale_id=sale.id).delete()
+            session.query(SaleModel).filter_by(id=sale.id).delete()
+            return True
 
     def list_sales(self) -> list[Sale]:
         with session_scope() as session:

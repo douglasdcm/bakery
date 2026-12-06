@@ -23,6 +23,18 @@ class DuplicateProduct(BusinessError):
     pass
 
 
+class CustomerAlreadyCreated(BusinessError):
+    pass
+
+
+class InsufficientMoney(BusinessError):
+    pass
+
+
+class InvalidRole(BusinessError):
+    pass
+
+
 class ProductNotFound(BusinessError):
     pass
 

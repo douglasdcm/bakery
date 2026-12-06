@@ -135,8 +135,20 @@ class RegisterSale(AbstractTransaction):
                 self._driver.add_rating(customer_id, item.product_id)
         return sale
 
-    def undo(self):
-        pass
+
+class ReverseSale(AbstractTransaction):
+    def __init__(self, driver=None):
+        super().__init__(driver)
+        self._driver: Repository
+
+    def do(self, sale_id):
+        sale = self._driver.get_sale_by_id(sale_id)
+        for item in sale.items:
+            product = self._driver.get_product_by_id(item.product_id)
+            product.stock += item.quantity
+            self._driver.update_product(product)
+        self._driver.remove_sale(sale)
+        return True
 
 
 class Pay(AbstractTransaction):

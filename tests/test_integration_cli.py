@@ -978,7 +978,7 @@ class TestPermissionEdgeCases:
             ["update-price", "--name", "Inexistente", "--price", "50"],
         )
 
-        assert "Produto não encontrado" in result.exception.args
+        assert "Produto não encontrado" in result.output
 
     def test_should_not_allow_attendant_to_bypass_permissions(self, runner):
         """

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from guara.abstract_transaction import LOGGER, AbstractTransaction
+from guara.abstract_transaction import AbstractTransaction
 
 from bakery.backend.constants import SESSION_FILE
 from bakery.backend.entities import User
@@ -8,12 +8,16 @@ from bakery.backend.exceptions import (
     BusinessError,
     CashAlreadyClosed,
     CashAlreadyOpen,
+    CustomerAlreadyCreated,
     DatabaseErrorItemNotFound,
     DuplicateProduct,
+    InsufficientMoney,
     InsufficientStock,
+    InvalidRole,
     PermissionDenied,
     ProductExpired,
     UserAlreadyCreated,
+    UserAlreadyLogged,
 )
 from bakery.backend.repository import DB
 
@@ -58,67 +62,74 @@ class IsNotUserCreatedYet(AbstractTransaction):
 class IsNotDiscountHigh(AbstractTransaction):
     def do(self, discount):
         if discount > 0.2:
-            raise Exception("Discount too high")  # noqa
+            raise BusinessError("Desconto acima do permitido [Discount too high]")
 
 
 class IsEnoughMoneyToBuy(AbstractTransaction):
     def do(self, money, card, sale_id, discount=0):
         sale = self._driver.get_sale_by_id(sale_id)
+        total = 0
         for item in sale.items:
-            product = self._driver.get_product_by_id(item.id)
-            to_pay = product.price * item.quantity
-            to_pay_with_discount = to_pay - (to_pay * discount)
-        assert money + card >= to_pay_with_discount, (
-            f"Quantia não é suficiente para pagar a compra de R$ {to_pay_with_discount} [Insufficient money to buy]"
-        )
+            product = self._driver.get_product_by_id(item.product_id)
+            total += product.price * item.quantity
+        to_pay_with_discount = total - (total * discount)
+        if money + card < to_pay_with_discount:
+            raise InsufficientMoney(
+                "Quantia não é suficiente para pagar a compra de "
+                f"R$ {to_pay_with_discount:.2f} [Insufficient money to buy]"
+            )
 
 
 class AreValidValuesToSell(AbstractTransaction):
     def do(self, quantity=0):
-        assert quantity > 0, (
-            "Quantidade precisa ser acima de 0 [Money need to be grater than 0]"
-        )
+        if quantity <= 0:
+            raise BusinessError(
+                "Quantidade precisa ser acima de 0 [Quantity must be greater than 0]"
+            )
 
 
 class AreValidValuesToPay(AbstractTransaction):
     def do(self, money=0, card=0):
-        assert money > 0 or card > 0, (
-            "Quantia tem que ser acima de R$ 0.00 [Money need to be grater than 0]"
-        )
+        if money <= 0 and card <= 0:
+            raise BusinessError(
+                "Quantia tem que ser acima de R$ 0.00 [Amount must be greater than 0]"
+            )
 
 
 class AreValidValuesToRegistreProduct(AbstractTransaction):
     def do(self, price=0, minimum_stock=0):
-        assert price > 0, "Preço tem que ser acima de R$ 0.00"
-        assert minimum_stock > 0, (
-            "Estoque mínimo precisa ser acima de 0 [Minimum stock is 0]"
-        )
+        if price <= 0:
+            raise BusinessError("Preço tem que ser acima de R$ 0.00 [Invalid price]")
+        if minimum_stock <= 0:
+            raise BusinessError(
+                "Estoque mínimo precisa ser acima de 0 [Minimum stock is 0]"
+            )
 
 
 class AreValidValuesToCreateUser(AbstractTransaction):
     def do(self, name, secret, role):
         MAX_NAME_CHAR = 25
         MIN_SECRET_CHAR = 5
-        assert name.strip() not in [
-            None,
-            "",
-        ], "Nome do usuário não pode ser vazio [Name can not be empty]"
-        assert len(name) <= MAX_NAME_CHAR, (
-            f"Nome do usuário não pode ter mais do que {MAX_NAME_CHAR} caracteres [Name exceeded maximum value]"
-        )
-        assert secret not in [
-            None,
-            "",
-        ], "Senha do usuário não pode ser vazia [Password can not be empty]"
-        assert len(secret) >= MIN_SECRET_CHAR, (
-            f"Senha do usuário precisa ter {MIN_SECRET_CHAR} caracteres no mínimo"
-        )
-        assert role.lower() in [
-            "atendente",
-            "gerente",
-        ], (
-            "Função do usuário precisa ser Atendente ou Gerente [Ned to be manager or assistent]"
-        )
+        if name.strip() in [None, ""]:
+            raise BusinessError(
+                "Nome do usuário não pode ser vazio [Name can not be empty]"
+            )
+        if len(name) > MAX_NAME_CHAR:
+            raise BusinessError(
+                f"Nome do usuário não pode ter mais do que {MAX_NAME_CHAR} caracteres [Name exceeded maximum value]"
+            )
+        if secret in [None, ""]:
+            raise BusinessError(
+                "Senha do usuário não pode ser vazia [Password can not be empty]"
+            )
+        if len(secret) < MIN_SECRET_CHAR:
+            raise BusinessError(
+                f"Senha do usuário precisa ter {MIN_SECRET_CHAR} caracteres no mínimo"
+            )
+        if role.lower() not in ["atendente", "gerente"]:
+            raise BusinessError(
+                "Função do usuário precisa ser Atendente ou Gerente [Ned to be manager or assistent]"
+            )
 
 
 class IsRegistredProduct(AbstractTransaction):
@@ -127,10 +138,18 @@ class IsRegistredProduct(AbstractTransaction):
     """
 
     def do(self, name=None, id_=None):
-        if name:
-            return self._driver.get_product_by_name(name)
-        if id_:
+        if not name and not id_:
+            raise BusinessError(
+                "Informe o nome ou o identificador do produto [Missing product identifier]"
+            )
+        try:
+            if name:
+                return self._driver.get_product_by_name(name)
             return self._driver.get_product_by_id(id_)
+        except DatabaseErrorItemNotFound as error:
+            raise BusinessError(
+                f"Produto não encontrado [Product not found]: {error}"
+            ) from error
 
 
 class HasNotRegistredProduct(AbstractTransaction):
@@ -145,7 +164,9 @@ class HasNotRegistredProduct(AbstractTransaction):
 class HasNotCustomer(AbstractTransaction):
     def do(self, name, phone):
         if self._driver.get_customer_by_name(name):
-            raise DuplicateProduct("Cliente já cadastrado [User already registred]")
+            raise CustomerAlreadyCreated(
+                "Cliente já cadastrado [Customer already registred]"
+            )
 
 
 class HasProductInStock(AbstractTransaction):
@@ -161,8 +182,12 @@ class IsProductInValidExpirationDate(AbstractTransaction):
     def do(self, product_name=None, product_id=None):
         if product_name:
             product = self._driver.get_product_by_name(product_name)
-        if product_id:
+        elif product_id:
             product = self._driver.get_product_by_id(product_id)
+        else:
+            raise BusinessError(
+                "Informe o nome ou o identificador do produto [Missing product identifier]"
+            )
         expired_batches = [
             batch
             for batch in self._driver.list_batches()
@@ -175,14 +200,19 @@ class IsProductInValidExpirationDate(AbstractTransaction):
 
 class IsValidRole(AbstractTransaction):
     def do(self, role):
-        pass
+        if role is None or role.lower() not in ["atendente", "gerente"]:
+            raise InvalidRole(
+                f"Função inválida: {role} [Invalid role]"
+            )
 
 
 class IsNotUserLoggedIn(AbstractTransaction):
     def do(self, username):
         user = self._driver.get_user_by_name(username)
         if user.logged_in is True:
-            LOGGER.warning("Usuário já está logado [User already logged in]")
+            raise UserAlreadyLogged(
+                "Usuário já está logado [User already logged in]"
+            )
 
 
 # =========================

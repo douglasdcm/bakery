@@ -54,6 +54,7 @@ def scenario_close_cash(role):
     app = Application(DB)
     return (
         app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsValidRole, role=role)
         .and_(preconditons.IsManager)
         .and_(preconditons.IsOpenCashRegister)
         .execute(transactions.CloseCashRegister)
@@ -152,6 +153,17 @@ def scenario_sell(product_id, quantity, customer_id, delivery):
         LOGGER.error(str(e))
         app.undo()
         raise
+
+
+def scenario_reverse_sale(sale_id):
+    app = Application(DB)
+    return (
+        app.given(preconditons.IsUserLoggedIn)
+        .and_(preconditons.IsManager)
+        .when(transactions.ReverseSale, sale_id=sale_id)
+        .expects(it.IsTrue)
+        .result
+    )
 
 
 def scenario_pay_sale(sale_id, money, card, delivery):
